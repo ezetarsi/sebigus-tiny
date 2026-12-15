@@ -1,0 +1,383 @@
+<meta charset="utf-8">
+<title>Modelo 3D de Tiny</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+  /* Taller de modelado: el visor manda (grande, a la izquierda) y al costado la ficha y las notas de la versión. */
+  :root {
+    --bg: #f7f1fb;
+    --panel: #ffffff;
+    --ink: #3d2a57;
+    --muted: #7a6a90;
+    --line: #e6daf1;
+    --lilac: #9566d6;
+    --pink: #f26fb5;
+    --stage-a: #fdf6fb;
+    --stage-b: #ecdff7;
+    --chip: #f3e9fb;
+    --done: #2f9e8f;
+    --todo: #d0568f;
+    --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+    --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1524; --panel: #261d31; --ink: #f1e8fb; --muted: #b6a5c9; --line: #3a2d49;
+      --lilac: #b995f0; --pink: #ff8cc6; --stage-a: #2b2137; --stage-b: #1f1829; --chip: #33273f;
+      --done: #5fd2c1; --todo: #ff8cc0; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1524; --panel: #261d31; --ink: #f1e8fb; --muted: #b6a5c9; --line: #3a2d49;
+    --lilac: #b995f0; --pink: #ff8cc6; --stage-a: #2b2137; --stage-b: #1f1829; --chip: #33273f;
+    --done: #5fd2c1; --todo: #ff8cc0; color-scheme: dark;
+  }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 18px 28px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; }
+  h1 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 4vw, 36px); margin: 0; text-wrap: balance; }
+  h1 span { color: var(--lilac); }
+  .chip { font-family: var(--display); font-size: 13px; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px;
+    background: var(--chip); color: var(--lilac); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .stage { position: relative; border-radius: 28px; overflow: hidden; border: 1px solid var(--line);
+    background: radial-gradient(120% 90% at 50% 25%, var(--stage-a), var(--stage-b)); }
+  model-viewer { width: 100%; height: clamp(440px, 74vh, 860px); display: block; --poster-color: transparent; }
+  .views { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--panel); }
+  .views button { font-family: var(--display); font-size: 15px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .views button:hover { border-color: var(--lilac); }
+  .views button[aria-pressed="true"] { background: var(--lilac); border-color: var(--lilac); color: #fff; }
+  .views button:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .views .spacer { flex: 1; }
+  .views button:disabled { opacity: .45; cursor: default; }
+  .models { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 18px; background: var(--chip); }
+  .models button { font-family: var(--display); font-size: 14px; border: 0; background: transparent; color: var(--ink);
+    border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .models button[aria-pressed="true"] { background: var(--panel); color: var(--lilac); box-shadow: 0 1px 3px rgba(61, 42, 87, .18); }
+  .models button:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .note { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; }
+  .note[hidden] { display: none; }
+  .hint { position: absolute; left: 14px; top: 12px; font-size: 12.5px; color: var(--muted); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+  aside { display: grid; gap: 14px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 14px 16px; min-width: 0; }
+  .card h2 { font-family: var(--display); font-weight: 500; font-size: 17px; margin: 0 0 8px; }
+  .ficha { display: grid; gap: 8px; }
+  .ficha img { width: 100%; height: auto; border-radius: 14px; background: #fff; }
+  .ficha p { margin: 0; color: var(--muted); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1.67fr 1fr; gap: 8px; align-items: start; }
+  ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+  li::marker { color: var(--done); }
+  .falta li::marker { color: var(--todo); }
+  .label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 10px 0 4px; }
+  @media (prefers-reduced-motion: reduce) { model-viewer { --progress-bar-height: 0px; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Tiny en 3D <span>· los modelos</span></h1>
+    <span class="chip">Meshy 4, la que hizo Ezequiel · axilas, muñecas, cuello y boca corregidos · corre y salta · pelo con física · ropa en 3D con física: vestido galaxia con botas y bailarina · 16/11/2026</span>
+    <div class="models" role="group" aria-label="Qué modelo ver">
+      <button type="button" id="m-meshy4" aria-pressed="true">Meshy 4 · la nueva</button>
+      <button type="button" id="m-galaxia" aria-pressed="false">Con vestido galaxia</button>
+      <button type="button" id="m-bailarina" aria-pressed="false">De bailarina</button>
+      <button type="button" id="m-nuevo" aria-pressed="false">Modelada a mano</button>
+      <button type="button" id="m-app" aria-pressed="false">La de la app hoy</button>
+      <button type="button" id="m-meshy" aria-pressed="false">Meshy 1</button>
+      <button type="button" id="m-meshy2" aria-pressed="false">Meshy 2</button>
+      <button type="button" id="m-meshy3" aria-pressed="false">Meshy 3</button>
+      <button type="button" id="m-meshy3m" aria-pressed="false">Meshy 3 + mechones</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="stage" aria-label="Visor del modelo 3D">
+      <span class="hint">Arrastrá para girarla · rueda o pellizco para acercar</span>
+      <model-viewer id="mv" alt="Modelo 3D de Tiny" camera-controls disable-pan
+        touch-action="pan-y" shadow-intensity="0.7" exposure="1.05" environment-image="neutral"
+        camera-orbit="0deg 82deg 105%" max-camera-orbit="auto auto 7m" field-of-view="24deg" min-field-of-view="8deg" max-field-of-view="40deg"
+        interaction-prompt="none" rotation-per-second="20deg"></model-viewer>
+      <div class="views" role="group" aria-label="Vistas">
+        <button type="button" id="v-frente" data-orbit="0deg 82deg 105%" aria-pressed="true">Frente</button>
+        <button type="button" id="v-tres" data-orbit="35deg 80deg 105%">3/4</button>
+        <button type="button" id="v-perfil" data-orbit="90deg 82deg 105%">Perfil</button>
+        <button type="button" id="v-espalda" data-orbit="180deg 82deg 105%">Espalda</button>
+        <button type="button" id="v-cara" data-orbit="0deg 86deg 0.62m" data-target="0m 0.62m 0m" data-fov="16deg">Cara</button>
+        <span class="spacer"></span>
+        <button type="button" id="v-corre" aria-pressed="false">Correr</button>
+        <button type="button" id="v-camina" aria-pressed="false">Caminar</button>
+        <button type="button" id="v-valla" aria-pressed="false" hidden>Correr y saltar</button>
+        <button type="button" id="v-salta" aria-pressed="false" hidden>Saltar</button>
+        <button type="button" id="v-festeja" aria-pressed="false" hidden>Festejar</button>
+        <button type="button" id="v-cae" aria-pressed="false" hidden>Caer y correr</button>
+        <button type="button" id="v-espera" aria-pressed="false" hidden>Esperar</button>
+        <button type="button" id="v-parpadea">Parpadear</button>
+        <button type="button" id="v-gira" aria-pressed="false">Girar sola</button>
+      </div>
+      <p class="note" id="note-meshy4">Meshy 4 (14/11/2026): la que hizo Ezequiel en la página de Meshy con una sola imagen, de pie y con los brazos al costado. Acá va liviana (150 mil triángulos de 628 mil), con la boca, los iris y las cejas rehechos a partir de la ficha (iris redondos e iguales, contorno y pestañas dibujados, labios simétricos, cejas del marrón de la ficha) con el esqueleto de Meshy (24 huesos, 5 créditos): corre y camina con los botones de abajo. Los pesos del cuerpo se rehicieron en Blender, sin créditos (los de Meshy, con los brazos pegados al cuerpo, estiraban el short al mover los brazos). Pelo nuevo (15/11/2026): el pelo de Meshy resultó ser una peluca con volumen propio, unida a la cabeza solo por la línea donde nace, con la espalda entera debajo. Ahora es una pieza aparte con 20 cadenas de huesos (76) colgadas de la cabeza y una física de verdad, calculada para cada animación: se balancea con inercia, el aire lo lleva hacia atrás al correr, se apoya en la espalda y, cuando un brazo va hacia atrás, cae por detrás de él en vez de que lo atraviese. Encima lleva 3.150 mechones de cuatro tipos (hebras finas, mechones anchos que se despegan y pasan de una capa a la otra, puntas sueltas y pelitos), cada uno con su tono, que se mueven con él. Animaciones nuevas de Meshy (15/11/2026, 12 créditos), con los botones de abajo: «Saltar» (un salto en el lugar), «Festejar» (diez segundos de saltos y baile), «Caer y correr» (la caída de un salto, que sigue en carrera) y «Esperar» (mira para los costados). Salto en carrera (15/11/2026, 3 créditos más): «Correr y saltar» corre seis pasos y salta con las rodillas arriba, en ronda, como va a verse en la Carrera (el salto de Meshy avanzaba 2,8 m: quedó en el lugar, y los empalmes con la carrera van fundidos). En todas el pelo está simulado: en el aire cae junto con el cuerpo, vuela hacia atrás, lo levanta el aire al bajar y se acomoda al aterrizar. En el Maquillaje del juego parpadea y mueve la boca con la voz (eso lo hace el sombreado del juego, no este archivo). Donde las manos tocaban el short la textura traía manchitas de piel: se repintaron con la tela de alrededor. El frente del top ya no sigue al brazo (antes, al llevar el brazo atrás, la tela se arrugaba junto a la axila). Queda por emprolijar: debajo de la axila el costado es un plano de un solo color, la cara de adentro de los brazos tiene vetas, y entre las piernas el dobladillo del short tiene un pico. En el juego el pelo todavía es el de antes (quieto).</p>
+      <p class="note" id="note-galaxia" hidden>Vestido galaxia con botas (15/11/2026), del look «Fashion Galaxy» de Diseño; ahora se mueve: probalo con los botones de abajo. El vestido: se dibujó sobre esta misma Tiny, Meshy lo generó en 3D (Meshy 7.1, geometría Ultra, textura 4K; 53 créditos) y en Blender se lo ajustó al cuerpo. El corpiño y los breteles van pegados a la piel (antes solo se sacaba la tela que se metía en el cuerpo y los breteles quedaban tiesos, separados de los hombros); la falda conserva su vuelo. Las botas: botines lila con brillo tornasolado y taco cuadrado, como los del look. Se generó una sola bota a partir del recorte del look de Diseño (44 créditos) y la otra es su espejo, con el cierre del lado de adentro en las dos; el primer intento, chatas, se descartó (53 créditos). El pie de Tiny queda dentro de la bota y con el taco queda 3,7 cm más alta; la punta de la bota dobla con los dedos. Física de la falda: 24 cadenas de huesos alrededor de la cintura (144 huesos) y un balanceo simulado para cada animación, como el del pelo: se mueve con inercia, el muslo la levanta al correr, se abre en el aire al saltar y no se mete en las piernas. Debajo, el top blanco que Tiny trae modelado pasa a piel y se le quitó el relieve (se veía como una línea en el pecho).</p>
+      <p class="note" id="note-bailarina" hidden>Bailarina (15/11/2026): malla con tutú modelada en 3D a partir del look «Bailarina» de Diseño (53 créditos); ahora se mueve: probala con los botones de abajo. Los breteles y la malla van pegados al cuerpo (antes los breteles quedaban tiesos, separados de los hombros). La malla y el tutú son del rosa del look, parejo: Meshy le había pintado al tutú manchones más oscuros y partes blancas. Las medias y las zapatillas van pintadas sobre el cuerpo (en la textura), y el relieve del top y del short que Tiny trae modelados se quitó (se veía como una línea en el pecho y en los muslos). Física del tutú: 24 cadenas de huesos alrededor de la cintura y un balanceo simulado para cada animación (rebota con cada paso y se abre en los saltos). Brazos: Tiny cuelga los brazos pegados al cuerpo y las manos quedaban metidas en el tul; ahora, en cada cuadro de cada animación, los brazos se abren desde el hombro lo justo para pasar por afuera del tutú.</p>
+      <p class="note" id="note-meshy" hidden>Meshy, prueba 1 (07/11/2026): generado por su API con 4 vistas de cuerpo entero de la ficha (frente, 3/4 y los dos perfiles), en pose A y con textura 2K; 30 créditos. Acá va simplificado (120 mil triángulos de 1,9 millones). Sin esqueleto: no corre ni parpadea.</p>
+      <p class="note" id="note-meshy2" hidden>Meshy, prueba 2 (07/11/2026): las mismas 4 vistas para la forma, y para pintarla la cara del busto (más del doble de grande) y el cuerpo entero; textura 4K, forma con detalle fino, mejora de imagen de Meshy y malla rehecha en cuadrados (unos 37 mil, lo que pide un celular para animar); 35 créditos. Sin esqueleto todavía: no corre ni parpadea.</p>
+      <p class="note" id="note-meshy3" hidden>Meshy, prueba 3 (07/11/2026): con las opciones de la que hizo Ezequiel en la página (una sola imagen, la ficha de frente; Meshy 7, resolución estándar, textura 2K, mejora de imagen, sin rehacer la malla), pero en pose A; 30 créditos. Con el esqueleto de Meshy (24 huesos, 5 créditos) y su carrera: botón "Correr". Acá va con 150 mil triángulos (achicado en Blender de 930 mil, para que Meshy le ponga el esqueleto).</p>
+      <p class="note" id="note-meshy3m" hidden>Meshy 3 con mechones y pelo que se mueve (07/11/2026, sin créditos). Mechones: encima del pelo de Meshy, 1.100 tiras finas con hebras dibujadas y transparencia, como el pelo de los juegos; siguen las hebras pintadas en la textura de Meshy (van con las ondas), toman el color del pelo de abajo y donde termina el pelo quedan puntas sueltas. Se notan de cerca (rueda o pellizco): el pelo deja de verse pintado a pincel. Movimiento (botón "Correr"): 27 huesos nuevos en 7 cadenas colgadas de la cabeza y un balanceo simulado: el pelo se atrasa y rebota con cada paso, un poco de aire lleva las puntas hacia atrás y no se mete en el cuerpo (cuando el brazo va para atrás, levanta el pelo). Meshy había pegado casi la mitad del pelo a los brazos: por eso en "Meshy 3" se arruga sobre los hombros. La carrera ahora da la vuelta sin el saltito.</p>
+      <p class="note" id="note-app" hidden>La que usa hoy el maquillaje de la app (0.6): una malla tallada con las siluetas de la ficha y pintada con sus fotos (de frente y de los dos perfiles), sin luz propia. De frente se ve igual a la ficha; girada, de arriba o de atrás se nota el calco. No corre ni parpadea con huesos.</p>
+    </section>
+
+    <aside>
+      <div class="card ficha">
+        <h2>La ficha técnica</h2>
+        <div class="pair">
+          <img src="ficha.jpg" alt="Cara y busto de Tiny en la ficha técnica de Diseño" width="800" height="796">
+          <img src="ficha_cuerpo.jpg" alt="Tiny de cuerpo entero en la ficha técnica" width="480" height="1276">
+        </div>
+        <p>Las medidas de la cara, del cuerpo y los colores salen de acá (piel #FFD4C1, pelo #FACBA7, labios #FC7B73, ojos #60B4D6).</p>
+      </div>
+      <div class="card">
+        <h2>En esta versión</h2>
+        <ul>
+          <li>Pelo nuevo: el volumen sale de las 5 vistas de la ficha (antes era un casco angosto que recién se abría debajo de los hombros; le faltaban hasta 190 px por lado). Ondas en S que van juntas de un mechón al otro, en franjas como en la ficha; hebras que siguen cada mechón (sin vetas de madera); raya al costado y jopo del otro lado. No tapa la cara, las orejas, el cuello ni los hombros en ninguna de las vistas de la ficha, y junto a la línea del pelo se afina hasta la piel. Color medido contra la ficha. Labios vistos desde abajo: sin las colitas de las comisuras y con borde.</li>
+          <li>Piel lisa con el color base de Tiny, sin la textura ni el maquillaje de la ficha: encima solo las cejas (con el arco y la punta de la ficha; la izquierda salía cortada), la boca y la línea fina de pestañas. Cabeza más redonda: girada a unos 50° (un ángulo que la ficha no tiene) el costado de la cara era una pared con un pliegue delante de la oreja; ahora el cachete da la vuelta hasta la oreja. Cuello: la nuca más atrás (en el 3/4 baja de debajo de la oreja como en la ficha) y unido a la cabeza sin el pliegue de la mandíbula.</li>
+          <li>Mandíbula: detrás de lo más ancho se angosta hacia el cuello como en la ficha (en el 3/4 sobresalía detrás de la oreja: "mucha mandíbula"). Cuello: de perfil baja derecho del mentón al pecho (hacía una "nuez"). El rubor se apaga de a poco hacia el costado (en el 3/4 se veía el borde de la mancha).</li>
+          <li>Ojos a ras de los párpados: antes la córnea salía 14 px delante de los párpados y debajo del ojo había un escalón hasta el cachete; ahora el globo va más adelante con una córnea chica (de perfil sigue donde la ficha) y los párpados, más gruesos, bajan de a poco al cachete. Piel pareja en toda la cara: la pintura de la ficha sin su luz ni el sombreado del contorno, del mismo color que el resto de la cabeza y el cuerpo (ya no se ve una máscara). Cuello más adentro: de perfil se estaba siguiendo el pelo que cae delante del cuello.</li>
+          <li>Medida fila por fila contra la ficha, con grilla, en las 5 vistas: de perfil la nariz, la boca y el mentón coinciden con la ficha (a 1-2 px); las comisuras quedan atrás como en el 3/4; ya no hay escalón debajo de la nariz; la mandíbula tiene el ancho de la ficha y el mentón termina en una "U" que se apoya en el cuello. Ojos a la profundidad del perfil de la ficha; la línea gruesa de pestañas y las pestañas (barridas hacia el rabillo) son 3D, así de perfil se ve una línea fina como en la ficha y no una mancha. Orejas que asoman como en la ficha. Pelo oscuro pegado atrás de la mandíbula y del cuello, como en la ficha (antes quedaba un hueco).</li>
+          <li>Perfil como el de la ficha (comparado de cerca, superpuesto): cejas en el mismo lugar, ojo que de costado se ve entero con el iris ancho (la córnea sale un poco), pestañas de verdad (mechoncitos finos), oreja con su hueco y más rosada, y piel pareja de la cara al costado (sin borde de máscara ni aro alrededor del ojo).</li>
+          <li>Cabeza nueva, medida en las 5 vistas de la ficha (frente, los dos 3/4 y los dos perfiles): vista desde arriba la cara es en punta como en la ficha (antes era chata y cuadrada), los cachetes son llenos y van adelante, y hay orejas y mandíbula. De perfil coinciden la frente, la nariz, los labios y el mentón; en los 3/4, el contorno del cachete.</li>
+          <li>Ojos: los párpados se apoyan sobre el globo y la abertura tiene la forma de la ficha (sin astillas); de perfil se ve el ojo entero, del iris al rabillo. Al parpadear baja un párpado de verdad sobre el ojo (la piel ya no se estira).</li>
+          <li>Cara pintada con la ficha pero sin la luz que trae el dibujo: de costado ya no se ve el borde de una máscara.</li>
+          <li>Pelo: hebras finas que caen (sin las vetas como de madera), brillo en la cresta de cada onda, un rulo de jopo sobre la frente que nace en la raya, y el pelo pasa por detrás de las orejas (se ven de frente, en 3/4 y de perfil).</li>
+          <li>Corre: esqueleto (cadera, columna, pecho, cuello, cabeza, brazos, piernas, pies y una cadenita en el pelo) y una carrera en el lugar, con rebote, brazos que acompañan y pelo que se balancea. Botón "Correr".</li>
+          <li>Cara pintada con los colores de la ficha (piel cálida, cachetes rosados, contorno sombreado); se ven los cachetes enteros con el pelo detrás; pestañas tupidas con la colita del rabillo; blanco del ojo con la sombra del párpado; cuello del ancho de la ficha con la sombra del mentón.</li>
+          <li>Pelo dorado con ondas y puntas curvas; top deportivo; parpadea sola cada tanto.</li>
+          <li>Cuerpo de una sola pieza, medido en las vistas de frente y de perfil de la ficha, con top y short.</li>
+          <li>Pelo ondulado de una sola masa, con raya al costado y jopo, hasta la cintura.</li>
+          <li>Ojos con el iris de la ficha; cejas, pestañas, nariz y labios copiados de la ficha (sin sus luces).</li>
+        </ul>
+        <p class="label">Falta</p>
+        <ul class="falta">
+          <li>Pelo: el jopo como una gran onda enrollada sobre la frente, mechones más definidos y los reflejos claros de la ficha; desde abajo todavía se ven fondos planos al costado de la cara.</li>
+          <li>Boca que se mueve al hablar.</li>
+          <li>Carrera: la axila se estira un poco cuando el brazo va hacia atrás.</li>
+          <li>Pies con dedos y manos más finas.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const mv = document.getElementById("mv");
+  // Cada modelo viaja como texto (base64) al lado de la página: se arma de nuevo como archivo .glb la primera vez
+  // que se elige. "app": la Tiny calco que usa hoy el maquillaje (tools/tiny3d/visor_app.py), para comparar.
+  const sources = { meshy4: ["tiny_meshy4_glb.txt", "tiny_meshy4_glb_2.txt"], galaxia: ["tiny_meshy4_galaxia_glb.txt", "tiny_meshy4_galaxia_glb_2.txt", "tiny_meshy4_galaxia_glb_3.txt"],
+                    bailarina: ["tiny_meshy4_bailarina_glb.txt", "tiny_meshy4_bailarina_glb_2.txt"], nuevo: "tiny_glb.txt", app: "tiny_app_glb.txt", meshy: "tiny_meshy_glb.txt",
+                    meshy2: "tiny_meshy2_glb.txt", meshy3: "tiny_meshy3_glb.txt", meshy3m: "tiny_meshy3m_glb.txt" };
+  const urls = {};
+  // La vista "Cara" apunta a la altura de la cara de cada modelo: los de Meshy sin esqueleto están centrados en el
+  // origen y miden 1,9; los que tienen esqueleto miden 1,6 m con los pies en 0 (objetivo y órbita de la cámara).
+  const faceView = { meshy4: ["0m 1.45m 0m", "0deg 86deg 0.66m"], galaxia: ["0m 1.45m 0m", "0deg 86deg 0.66m"],
+                     bailarina: ["0m 1.45m 0m", "0deg 86deg 0.66m"], meshy: ["0m 0.72m 0m", "0deg 86deg 0.8m"],
+                     meshy2: ["0m 0.72m 0m", "0deg 86deg 0.8m"], meshy3: ["0m 1.42m 0m", "0deg 86deg 0.66m"],
+                     meshy3m: ["0m 1.42m 0m", "0deg 86deg 0.66m"] };
+  const modelButtons = { meshy4: document.getElementById("m-meshy4"), galaxia: document.getElementById("m-galaxia"),
+                         bailarina: document.getElementById("m-bailarina"),
+                         nuevo: document.getElementById("m-nuevo"), app: document.getElementById("m-app"),
+                         meshy: document.getElementById("m-meshy"), meshy2: document.getElementById("m-meshy2"),
+                         meshy3: document.getElementById("m-meshy3"), meshy3m: document.getElementById("m-meshy3m") };
+  let current = "meshy4";
+  // Los movimientos: cada botón pone en bucle la animación del esqueleto con ese nombre.
+  const moves = { correr: document.getElementById("v-corre"), caminar: document.getElementById("v-camina"),
+                  salto: document.getElementById("v-salta"), festejo: document.getElementById("v-festeja"),
+                  caer: document.getElementById("v-cae"), espera: document.getElementById("v-espera"),
+                  corre_salta: document.getElementById("v-valla") };
+  const alwaysShown = ["correr", "caminar"];
+  let moving = null;
+  // Correr y Parpadear se prenden según las animaciones que trae cada archivo (se sabe cuando termina de cargar).
+  function onLoaded() {
+    const anims = mv.availableAnimations || [];
+    for (const [k, b] of Object.entries(moves)) {
+      b.disabled = !anims.includes(k);
+      if (!alwaysShown.includes(k)) b.hidden = !anims.includes(k);   // los demás solo aparecen si el modelo los trae
+    }
+    document.getElementById("v-parpadea").disabled = !anims.includes("parpadeo");
+    // (si quedó marcado un movimiento que este modelo no trae, se suelta)
+    if (moving && !anims.includes(moving)) {
+      moving = null;
+      for (const b of Object.values(moves)) b.setAttribute("aria-pressed", "false");
+    }
+  }
+  let shown = null;     // el archivo que está en pantalla y ya avisó que cargó
+  let stopTimer = 0, fallEnd = 0, retry = 0;
+  // lo que falta del fundido de la caída a la carrera (mientras dura no se toca el reloj del visor ni se lo pausa)
+  function fadeLeft() { const left = fallEnd ? 350 - (performance.now() - fallEnd) : 0; if (left <= 0) fallEnd = 0; return Math.max(left, 0); }
+  mv.addEventListener("load", (e) => {
+    if (e.detail.url !== mv.src) return;          // (aviso de una carga que se cortó)
+    asked.clear();
+    shown = mv.src;
+    if (shown === urls[current]) {                // (si ya se eligió otro, los botones siguen apagados)
+      onLoaded();
+      // arranca en su pose quieta, si la trae: en reposo los brazos cuelgan pegados al cuerpo, y la bailarina los
+      // lleva un poco abiertos (por afuera del tutú) desde el primer cuadro
+      if ((mv.availableAnimations || []).includes("quieta")) setMove(null);
+    }
+  });
+  const blobs = {}, asked = new Set();   // lo que se le pidió al visor y todavía no avisó que cargó
+  const pending = {};   // la bajada de cada modelo, una sola vez aunque se lo pida de nuevo antes de que termine
+  async function showModel(which) {
+    // el que ya está en pantalla no se vuelve a cargar (no llegaría el aviso de carga y los botones quedarían apagados)
+    if (which === current && shown && shown === urls[which]) return;
+    if (fadeLeft() > 0) await new Promise((r) => setTimeout(r, fadeLeft()));
+    current = which;
+    for (const [k, b] of Object.entries(modelButtons)) b.setAttribute("aria-pressed", String(k === which));
+    for (const n of document.querySelectorAll(".note")) n.hidden = n.id !== "note-" + which;
+    for (const b of Object.values(moves)) b.disabled = true;
+    document.getElementById("v-parpadea").disabled = true;
+
+    if (moving) { moving = null; for (const b of Object.values(moves)) b.setAttribute("aria-pressed", "false"); }
+    // el modelo nuevo arranca quieto (en pose A), no en el primer cuadro de la carrera del anterior (solo con el
+    // visor ya cargado: antes, mv.pause no existe y asignar la propiedad taparía la del componente)
+    const ready = customElements.get("model-viewer") && typeof mv.pause === "function";
+    if (ready) mv.pause();
+    // cada modelo tiene otra altura: al cambiar, la cámara vuelve a la vista de frente (también antes de que el visor
+    // esté definido: son propiedades, como las que ya ponen los botones de vista; si no, "Cara" quedaba marcada con
+    // la cámara de la cara del modelo anterior)
+    mv.cameraTarget = "auto";
+    mv.fieldOfView = "24deg";
+    mv.cameraOrbit = "0deg 82deg 105%";
+    for (const o of document.querySelectorAll(".views button[data-orbit]")) o.setAttribute("aria-pressed", String(o.id === "v-frente"));
+    try {
+      if (!urls[which]) {
+        pending[which] = pending[which] || (async () => {
+          // (un modelo grande va partido en varios archivos de texto: se juntan antes de decodificar)
+          const parts = await Promise.all([].concat(sources[which]).map(async (u) => (await (await fetch(u)).text()).trim()));
+          const bin = atob(parts.join(""));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          blobs[which] = new Blob([bytes], { type: "model/gltf-binary" });
+          return URL.createObjectURL(blobs[which]);
+        })();
+        urls[which] = await pending[which];
+      }
+      if (current !== which) return;          // (mientras bajaba se eligió otro)
+      if (shown && shown === urls[which]) {
+        // ya es el que está en pantalla (se pidió otro y se volvió antes de que llegara): no hay carga nueva que
+        // avise, así que los botones se prenden acá
+        onLoaded();
+        setMove(null);
+        return;
+      }
+      // el nombre de la animación se borra recién acá: antes, el modelo que se va saltaba al primer cuadro de su
+      // primera animación y un parpadeo podía volver a ponerlo mientras bajaba el nuevo
+      if (customElements.get("model-viewer") && typeof mv.pause === "function") mv.animationName = undefined;
+      // si este archivo ya se le había pedido y esa carga se cortó (se eligió otro antes de que llegara), va con
+      // una dirección nueva: el aviso "load" de la carga cortada trae la vieja y así no se confunde con esta
+      if (mv.src !== urls[which] && asked.has(urls[which])) urls[which] = URL.createObjectURL(blobs[which]);
+      asked.add(urls[which]);
+      if (mv.src !== urls[which]) shown = null;
+      mv.src = urls[which];
+    } catch (e) {
+      document.querySelector(".hint").textContent = "No se pudo cargar el modelo. Recargá la página.";
+    }
+  }
+  for (const [k, b] of Object.entries(modelButtons)) b.addEventListener("click", () => showModel(k));
+  const buttons = [...document.querySelectorAll(".views button[data-orbit]")];
+  for (const b of buttons) {
+    b.addEventListener("click", () => {
+      const face = b.id === "v-cara" ? faceView[current] : null;
+      mv.cameraTarget = face ? face[0] : (b.dataset.target || aim());
+      mv.fieldOfView = b.dataset.fov || "24deg";
+      mv.cameraOrbit = face ? face[1] : b.dataset.orbit.replace("105%", distance());
+      for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
+    });
+  }
+  const spin = document.getElementById("v-gira");
+  spin.addEventListener("click", () => {
+    mv.autoRotate = !mv.autoRotate;
+    spin.setAttribute("aria-pressed", String(mv.autoRotate));
+  });
+  // Al parar un movimiento vuelve a la pose quieta ("quieta" si el archivo la trae; si no, el parpadeo; si no, el
+  // primer cuadro).
+  showModel("meshy4");
+  // En los saltos sube casi medio metro: la cámara se aleja para que no se salga del cuadro.
+  // (y apunta más arriba: entran desde el piso hasta la cabeza en lo más alto del salto)
+  function jumping() { return ["salto", "festejo", "corre_salta"].includes(moving); }
+  // Una animación "una sola vez": cuando cambia el nombre, el visor la vuelve a arrancar en bucle con sus opciones
+  // de siempre, así que se le pide de nuevo cuando terminó de aplicar el cambio.
+  function once(name) {
+    mv.updateComplete.then(() => { if (mv.animationName === name) mv.play({ repetitions: 1 }); });
+  }
+  function distance() { return jumping() ? "5.4m" : "105%"; }
+  function aim() { return jumping() ? "0m 1.05m 0m" : "auto"; }
+  function setMove(name) {
+    if (!shown || shown !== urls[current]) return;
+    clearTimeout(stopTimer);
+    if (fadeLeft() > 0) { clearTimeout(retry); retry = setTimeout(() => setMove(name), fadeLeft()); return; }
+    const before = distance();
+    moving = moving === name ? null : name;
+    if (distance() !== before) {
+      const o = mv.getCameraOrbit();
+      mv.cameraTarget = aim();
+      mv.fieldOfView = "24deg";
+      mv.cameraOrbit = `${o.theta}rad ${o.phi}rad ${distance()}`;
+      document.getElementById("v-cara").setAttribute("aria-pressed", "false");   // (ya no es el primer plano)
+    }
+    for (const [k, b] of Object.entries(moves)) b.setAttribute("aria-pressed", String(k === moving));
+    const anims = mv.availableAnimations || [];
+    if (moving) {
+      mv.animationName = moving;
+      mv.currentTime = 0;
+      mv.play({ repetitions: Infinity });
+      if (moving === "caer") once("caer");      // la caída va una sola vez y sigue en carrera (ver "finished")
+    } else if (anims.includes("quieta")) {
+      // la pose quieta dura un cuadro: queda en bucle mientras se funde con el movimiento que se paró y después se
+      // pausa (si no, el visor sigue recalculando el esqueleto para nada)
+      mv.animationName = "quieta";
+      mv.currentTime = 0;
+      mv.play({ repetitions: Infinity });
+      stopTimer = setTimeout(() => { if (!moving && mv.animationName === "quieta") mv.pause(); }, 400);
+    } else if (anims.includes("parpadeo")) {
+      mv.animationName = "parpadeo";
+      mv.currentTime = 0;
+      mv.play({ repetitions: 1 });
+      once("parpadeo");
+    } else {
+      mv.pause();
+      mv.currentTime = 0;
+    }
+  }
+  for (const [k, b] of Object.entries(moves)) b.addEventListener("click", () => setMove(k));
+  // "Caer y correr": cuando termina la caída, sigue corriendo (con el botón todavía marcado). No se toca
+  // currentTime: pondría en cero el reloj del visor y el fundido de la caída a la carrera se perdería.
+  mv.addEventListener("finished", () => {
+    if (moving === "caer" && mv.animationName === "caer" && (mv.availableAnimations || []).includes("correr")) {
+      mv.animationName = "correr";
+      mv.play({ repetitions: Infinity });
+      fallEnd = performance.now();
+    }
+  });
+  // Parpadeo: la animación "parpadeo" del modelo (forma del párpado), una vez por vez.
+  function blink() {
+    // (ni mientras baja otro modelo: el que está en pantalla ya no es el elegido)
+    if (moving || !shown || shown !== urls[current] || !mv.availableAnimations.includes("parpadeo")) return;
+    mv.animationName = "parpadeo";
+    mv.currentTime = 0;
+    mv.play({ repetitions: 1 });
+    once("parpadeo");
+  }
+  document.getElementById("v-parpadea").addEventListener("click", blink);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (function later() {
+    setTimeout(() => {
+      if (!still && document.visibilityState === "visible") blink();
+      later();
+    }, 2600 + Math.random() * 2600);
+  })();
+</script>

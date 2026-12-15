@@ -1,0 +1,42 @@
+{
+ "orden": [
+  "deportiva",
+  "adventure",
+  "lucy",
+  "galaxia",
+  "color",
+  "bailarina"
+ ],
+ "skins": {
+  "deportiva": {
+   "cuerpo": "",
+   "mascara": true,
+   "alza": 0.02
+  },
+  "adventure": {
+   "cuerpo": "",
+   "mascara": true,
+   "alza": 0.02
+  },
+  "lucy": {
+   "cuerpo": "galaxia",
+   "mascara": true,
+   "alza": 0.02
+  },
+  "galaxia": {
+   "cuerpo": "galaxia",
+   "mascara": true,
+   "alza": 0.0368
+  },
+  "color": {
+   "cuerpo": "galaxia",
+   "mascara": true,
+   "alza": 0.0368
+  },
+  "bailarina": {
+   "cuerpo": "bailarina",
+   "mascara": true,
+   "alza": 0.0
+  }
+ }
+}

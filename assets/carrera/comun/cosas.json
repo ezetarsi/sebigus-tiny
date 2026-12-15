@@ -1,0 +1,14 @@
+{
+ "moneda": {
+  "ancho": 0.46,
+  "alto": 0.46,
+  "fondo": 0.09,
+  "triangulos": 5792
+ },
+ "corazon": {
+  "ancho": 0.88,
+  "alto": 0.78,
+  "fondo": 0.31,
+  "triangulos": 3772
+ }
+}

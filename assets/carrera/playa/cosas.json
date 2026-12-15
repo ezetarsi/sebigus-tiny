@@ -1,0 +1,89 @@
+{
+ "palmera_0": {
+  "ancho": 4.19,
+  "alto": 4.8,
+  "fondo": 3.49,
+  "triangulos": 9356
+ },
+ "palmera_1": {
+  "ancho": 2.76,
+  "alto": 3.3,
+  "fondo": 2.79,
+  "triangulos": 8365
+ },
+ "sombrilla": {
+  "ancho": 2.18,
+  "alto": 2.5,
+  "fondo": 2.28,
+  "triangulos": 3682,
+  "copa": {
+   "centro": [
+    0.0185,
+    1.6497,
+    -0.1466
+   ],
+   "eje": [
+    -0.0807,
+    0.992,
+    -0.0971
+   ],
+   "radio": 1.088,
+   "alto": 0.8726,
+   "triangulos_sacados": 4492
+  }
+ },
+ "castillo": {
+  "ancho": 1.42,
+  "alto": 1.45,
+  "fondo": 1.19,
+  "triangulos": 9251
+ },
+ "flotador": {
+  "ancho": 1.44,
+  "alto": 1.18,
+  "fondo": 1.54,
+  "triangulos": 8243
+ },
+ "tabla": {
+  "ancho": 1.14,
+  "alto": 0.51,
+  "fondo": 0.57,
+  "triangulos": 4893
+ },
+ "caseta": {
+  "ancho": 2.83,
+  "alto": 3.0,
+  "fondo": 2.81,
+  "triangulos": 6863
+ },
+ "velero": {
+  "ancho": 2.75,
+  "alto": 3.0,
+  "fondo": 1.46,
+  "triangulos": 4910
+ },
+ "faro": {
+  "ancho": 4.82,
+  "alto": 8.0,
+  "fondo": 5.12,
+  "triangulos": 7138
+ },
+ "heladeria": {
+  "ancho": 3.37,
+  "alto": 3.4,
+  "fondo": 3.22,
+  "triangulos": 8140
+ },
+ "guardavidas": {
+  "ancho": 2.33,
+  "alto": 3.4,
+  "fondo": 1.86,
+  "triangulos": 7083
+ },
+ "pasa": {
+  "ancho": 5.0,
+  "alto": 2.3,
+  "fondo": 1.33,
+  "triangulos": 10000
+ }
+}

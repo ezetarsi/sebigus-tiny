@@ -1,0 +1,92 @@
+{
+ "muneco": {
+  "ancho": 1.42,
+  "alto": 1.73,
+  "fondo": 0.95,
+  "triangulos": 7000
+ },
+ "regalo": {
+  "ancho": 1.14,
+  "alto": 1.3,
+  "fondo": 1.14,
+  "triangulos": 4000
+ },
+ "trineo": {
+  "ancho": 1.42,
+  "alto": 1.4,
+  "fondo": 0.88,
+  "triangulos": 9000
+ },
+ "baston": {
+  "ancho": 1.45,
+  "alto": 2.9,
+  "fondo": 0.75,
+  "triangulos": 3000
+ },
+ "valla": {
+  "ancho": 1.28,
+  "alto": 0.66,
+  "fondo": 0.27,
+  "triangulos": 4994
+ },
+ "rodante": {
+  "ancho": 1.1,
+  "alto": 1.38,
+  "fondo": 1.1,
+  "triangulos": 3000
+ },
+ "pasa": {
+  "ancho": 4.1,
+  "alto": 1.51,
+  "fondo": 1.18,
+  "triangulos": 14000
+ },
+ "arbol": {
+  "ancho": 2.19,
+  "alto": 3.5,
+  "fondo": 2.11,
+  "triangulos": 9000
+ },
+ "reno": {
+  "ancho": 1.3,
+  "alto": 2.0,
+  "fondo": 1.74,
+  "triangulos": 8000
+ },
+ "santa": {
+  "ancho": 1.77,
+  "alto": 2.05,
+  "fondo": 1.52,
+  "triangulos": 9000
+ },
+ "pino": {
+  "ancho": 1.75,
+  "alto": 2.8,
+  "fondo": 1.78,
+  "triangulos": 6000
+ },
+ "farol": {
+  "ancho": 0.89,
+  "alto": 2.3,
+  "fondo": 0.7,
+  "triangulos": 5000
+ },
+ "casita": {
+  "ancho": 2.69,
+  "alto": 2.9,
+  "fondo": 2.46,
+  "triangulos": 9000
+ },
+ "iglu": {
+  "ancho": 2.6,
+  "alto": 2.27,
+  "fondo": 2.95,
+  "triangulos": 5000
+ },
+ "isla": {
+  "ancho": 1.42,
+  "alto": 2.2,
+  "fondo": 1.43,
+  "triangulos": 4000
+ }
+}

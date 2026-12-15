@@ -1,0 +1,21 @@
+{
+ "modelo": "meshy4",
+ "px": 0.0006,
+ "alto": 1384,
+ "domo": 6.7,
+ "vistas": {
+  "frente": {
+   "eje": 490.0,
+   "angulo": 0.0,
+   "ancho": 1105
+  }
+ },
+ "escala_meshy": 1562.28,
+ "pie": 2967.5,
+ "ajustes": {
+  "pelo_detalle": 0.25,
+  "pelo_relieve": 0.002,
+  "pelo_lod": 3.0
+ },
+ "eje_giro": 165
+}

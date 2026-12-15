@@ -1,0 +1,48 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Tiny"
+config/description="Minijuegos de Tiny para chicos y chicas de menos de 9 años."
+run/main_scene="res://scenes/splash.tscn"
+config/quit_on_go_back=false
+config/features=PackedStringArray("4.7", "Mobile")
+run/max_fps=60
+boot_splash/bg_color=Color(0.965, 0.804, 0.886, 1)
+boot_splash/stretch_mode=4
+boot_splash/image="res://assets/brand/boot_splash.png"
+config/icon="res://assets/brand/app_icon.png"
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=432
+window/size/window_height_override=768
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/tiny_android/plugin.cfg")
+
+[rendering]
+
+rendering_device/pipeline_cache/save_chunk_size_mb=0.1
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_2d=1

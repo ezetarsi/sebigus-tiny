@@ -1,0 +1,10 @@
+.godot/
+/android/
+*.apk
+*.aab
+*.keystore
+build/
+
+
+# Originales de arte (Blender, PNG grandes): 3,9 GB, quedan fuera del repo (Ezequiel 15/12/2026)
+/art_source/

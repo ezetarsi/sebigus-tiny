@@ -1,0 +1,523 @@
+class_name CarreraTiny
+extends Node3D
+## Tiny en la Carrera: el modelo con esqueleto, pelo con física horneada y mechones (assets/models/tiny_carrera,
+## ver tools/build_assets.py, carrera()). Se queda en z = 0 mirando hacia -z (lo que se mueve es el mundo): cambia
+## de carril, salta y festeja. Sus materiales no usan las luces del motor (scripts/carrera/tiny_carrera.gdshader).
+## Conjuntos ("skins", vestir()): cada uno es una escena aparte con las prendas y el calzado, su esqueleto (el de
+## Tiny más los huesos de la falda, si tiene) y sus animaciones. Al ponérselo, el cuerpo y el pelo de Tiny pasan a
+## colgar de ese esqueleto (se atan por el nombre de cada hueso) y manda su reproductor de animaciones: así la falda
+## se mueve con su física horneada y los brazos se abren lo que ese conjunto necesita, sin repetir el cuerpo y el
+## pelo en cada archivo. La textura del cuerpo cambia con el conjunto (debajo de un vestido el top pasa a piel) y lo
+## que queda dentro del calzado no se dibuja (una máscara en el UV del cuerpo).
+
+const MODELO := "res://assets/models/tiny_carrera/tiny_carrera.glb"
+const SKINS := "res://assets/models/tiny_carrera/skins/"
+const SKINS_DATOS := "res://assets/models/tiny_carrera/skins.json"  ## qué conjuntos hay (tools/build_assets.py, carrera())
+const GUARDADO := "user://carrera.cfg"   ## ahí queda el conjunto elegido (lo escribe la Carrera; acá solo se lee)
+## El conjunto base de Tiny (su ropa blanca de siempre, con las zapatillas de correr) no se ofrece nunca: ni en el
+## selector de la Carrera ni en el festejo del Memotest (Ezequiel, 04/12/2026, a la pregunta de si en la Carrera
+## también: "Sacala en la carrera también"; en el Maquillaje, MakeupElegir.NUNCA). El conjunto sigue en skins.json:
+## solo las pruebas lo pueden pedir, con --skin=deportiva.
+const NUNCA := ["deportiva"]
+const CICLOS := ["correr", "caminar", "espera", "festejo"]
+const SALTO := "valla"                   ## el salto en carrera (rodillas arriba, cae corriendo)
+const SALTO_DURA := 0.867                ## lo que dura esa animación (s)
+const SALTO_AIRE := Vector2(0.1, 0.74)   ## entre qué segundos del salto los pies están en el aire
+const SALTO_PIES := 0.62                 ## hasta dónde suben los pies (m): lo de la animación más el empujón
+const SALTO_EXTRA := 0.28                ## cuánto sube además el cuerpo entero (la animación sola sube poco para un juego)
+const CAMBIO := 0.17                     ## segundos que tarda en pasar al carril de al lado
+## La deslizada (Ezequiel, 01/12/2026: "el jugador tendrá que agacharse (se desliza corriendo)"; la animación es la
+## "Slide Right" de Meshy: una barrida baja, con los pies adelante). De sus 1,77 s se usa el medio: se entra cuando ya
+## va cayendo (lo de antes es el envión, con un brazo arriba), el tramo en que va por el piso se estira para que dure
+## DESLIZA_DURA, y al levantarse se funde con la carrera.
+const DESLIZA := "desliza"
+const DESLIZA_ENTRA := 0.37              ## desde qué segundo de la animación se entra
+const DESLIZA_PISO := Vector2(0.57, 0.93) ## entre qué segundos de la animación va por el piso
+const DESLIZA_SALE := 1.2                ## hasta qué segundo se muestra
+const DESLIZA_DURA := 0.8                ## cuánto dura por el piso en el juego (s)
+const DESLIZA_BAJA := Vector2(0.06, 0.05) ## segundos desde que entra hasta que ya pasa por debajo, y desde que se levanta hasta que deja de pasar
+const VEL_ANIM := 4.9                    ## m/s a los que la animación de correr no patina (medido: ver CLAUDE.md)
+
+var carril := 0       ## -1, 0 o 1: a cuál va
+var x := 0.0          ## dónde está de verdad, de costado (m)
+var pies := 0.0       ## altura de los pies (m); 0 = en el piso
+var saltando := false
+var deslizando := false  ## va en la deslizada (desde que se tira hasta que vuelve a correr)
+var agachada := false    ## ...y en este momento va por el piso: pasa por debajo de lo que cruza a la altura de la cabeza
+var anim: AnimationPlayer   ## el que manda: el del conjunto que lleva puesto o, sin ninguno, el del modelo
+var skin := ""        ## el conjunto que lleva puesto ("" = ninguno: como vino, descalza)
+var pedida := ""      ## el conjunto que se está cargando en otro hilo para ponérselo (ver pedir())
+var alza := 0.0       ## lo que la suela del calzado baja del pie (m): el modelo va levantado eso
+
+var _giro: Node3D     ## gira a Tiny (de espaldas para correr, de frente para festejar) y la inclina al cambiar de carril
+var _modelo: Node3D
+var _base_esq: Skeleton3D
+var _base_anim: AnimationPlayer
+var _propias: Array[MeshInstance3D] = []  ## el cuerpo y el pelo: cuelgan del esqueleto del conjunto que lleve
+var _mat_cuerpo: ShaderMaterial
+var _tex_cuerpo: Texture2D                ## la textura del cuerpo como vino
+var _skin_nodo: Node3D
+var _mats: Array[ShaderMaterial] = []
+var _mats_skin: Array[ShaderMaterial] = []
+var _pedidas: Array[String] = []          ## lo pedido en otro hilo y todavía sin retirar
+var _retenidas: Array[Resource] = []      ## lo retirado para armarla en otro hilo (así load() lo encuentra en memoria)
+var _datos := {}
+var _sombra: MeshInstance3D
+var _salto_t := 0.0
+var _salto_apuro := 1.0  ## si se pide agacharse en el aire, el salto termina más rápido
+var _desliza_t := 0.0    ## segundos desde que se tiró
+var _desliza_arriba := -1.0  ## en qué segundo empezó a levantarse (-1: todavía no)
+var _desde_x := 0.0
+var _cambio := 1.0    ## de 0 a 1: cuánto avanzó el cambio de carril
+var _lado := 0.0      ## hacia dónde fue el último cambio (-1 o 1)
+var _ritmo := 1.0
+var _destello := 0.0
+var _festeja := false
+var _sombra_real := false  ## hace sombra de verdad (hay un sol prendido) en vez de llevar la sombra redonda
+
+
+## (Qué conjuntos hay se sabe desde que se la crea: el selector y la carga por adelantado lo preguntan antes de
+## que esté armada.)
+func _init() -> void:
+	if ResourceLoader.exists(SKINS_DATOS):
+		_datos = load(SKINS_DATOS).data
+
+
+## Arma el modelo (pesado: conviene que el .glb ya esté cargado, ver Game.HEAVY). Se la puede armar y vestir fuera
+## del árbol y en otro hilo (así lo hacen la Carrera y el festejo): ver precargar() y retirar().
+func armar(sombra: Material) -> void:
+	_giro = Node3D.new()
+	_giro.rotation.y = PI  # el modelo mira hacia +z (a la cámara): corre de espaldas
+	add_child(_giro)
+	_modelo = (load(MODELO) as PackedScene).instantiate()
+	_giro.add_child(_modelo)
+	_base_anim = _modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_base_esq = _modelo.find_child("Skeleton3D", true, false) as Skeleton3D
+	anim = _base_anim
+	_ciclos(anim)
+	for m: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		var original := m.mesh.surface_get_material(0) as BaseMaterial3D
+		var mat := ShaderMaterial.new()
+		var nombre := String(m.name)
+		if nombre.begins_with("mechones"):
+			mat.shader = load("res://scripts/carrera/tiny_carrera_finos.gdshader" if "finos" in nombre
+				else "res://scripts/carrera/tiny_carrera_mechones.gdshader")
+			mat.set_shader_parameter("hebras", original.albedo_texture)
+		else:
+			mat.shader = load("res://scripts/carrera/tiny_carrera.gdshader")
+			mat.set_shader_parameter("albedo_tex", original.albedo_texture)
+			mat.set_shader_parameter("es_pelo", 1.0 if nombre == "pelo" else 0.0)
+			if nombre != "pelo":
+				_mat_cuerpo = mat
+				_tex_cuerpo = original.albedo_texture
+		_preparar(m, mat)
+		_mats.append(mat)
+		_propias.append(m)
+	if OS.is_debug_build():
+		print("tiny: animaciones ", anim.get_animation_list(), " · conjuntos ", conjuntos())
+	_sombra = MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(1.05, 0.8)
+	_sombra.mesh = plano
+	_sombra.material_override = sombra
+	_sombra.position.y = 0.03
+	add_child(_sombra)
+	quieta()
+
+
+func _ciclos(ap: AnimationPlayer) -> void:
+	for nombre: String in CICLOS:
+		if ap.has_animation(nombre):
+			ap.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+
+
+func _preparar(m: MeshInstance3D, mat: ShaderMaterial) -> void:
+	m.set_surface_override_material(0, mat)
+	m.cast_shadow = _sombreo()
+	# (el esqueleto mueve la malla lejos de su caja de reposo en los saltos: que no deje de dibujarse)
+	m.extra_cull_margin = 2.0
+
+
+## En los lugares con un sol de verdad (la playa) Tiny hace su propia sombra, con su forma; en los demás lleva la
+## sombra redonda. Los mechones finos no hacen sombra (son tiras transparentes: saldrían como tablitas).
+func sombra_real(si: bool) -> void:
+	_sombra_real = si
+	if _modelo == null:
+		return
+	for m: MeshInstance3D in _giro.find_children("*", "MeshInstance3D", true, false):
+		m.cast_shadow = _sombreo() if not String(m.name).begins_with("mechones") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sombra.visible = not si
+
+
+func _sombreo() -> GeometryInstance3D.ShadowCastingSetting:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _sombra_real else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Los conjuntos que se ofrecen, en el orden en que se eligen (sin el de base: ver NUNCA).
+func conjuntos() -> Array:
+	return ofrecidos(_datos)
+
+
+## Con cuál arranca (ver elegido()).
+func conjunto_para(guardado: String, prueba := "") -> String:
+	return elegido(_datos, guardado, prueba)
+
+
+## Los conjuntos que se ofrecen, a partir del contenido de skins.json (lo usa también el festejo, antes de armarla).
+static func ofrecidos(datos: Dictionary) -> Array:
+	return (datos.get("orden", []) as Array).filter(func(id: String) -> bool: return id not in NUNCA)
+
+
+## Con cuál se la viste: el que piden las pruebas (`prueba`, de --skin=<id>: cualquiera que exista, también el de
+## base), el guardado si todavía se ofrece o, si no, el primero de los que se ofrecen (a quien tenía guardada la
+## ropa blanca le toca ese; lo guardado no se toca hasta que elija otro).
+static func elegido(datos: Dictionary, guardado: String, prueba := "") -> String:
+	if prueba != "" and (datos.get("skins", {}) as Dictionary).has(prueba):
+		return prueba
+	var lista := ofrecidos(datos)
+	if guardado in lista:
+		return guardado
+	return String(lista[0]) if not lista.is_empty() else ""
+
+
+## Lo que hay que cargar para ponerle un conjunto: su escena, la textura del cuerpo que lleva debajo y su máscara.
+func _rutas(id: String) -> Array[String]:
+	return rutas_conjunto(_datos, id)
+
+
+## Lo mismo, a partir del contenido de skins.json.
+static func rutas_conjunto(datos: Dictionary, id: String) -> Array[String]:
+	var out: Array[String] = []
+	var info: Dictionary = (datos.get("skins", {}) as Dictionary).get(id, {})
+	if info.is_empty() or not ResourceLoader.exists(SKINS + id + ".glb"):
+		return out
+	out.append(SKINS + id + ".glb")
+	if String(info.get("cuerpo", "")) != "":
+		out.append(SKINS + "cuerpo_%s.jpg" % String(info.cuerpo))
+	if bool(info.get("mascara", false)):
+		out.append(SKINS + id + "_mascara.png")
+	return out
+
+
+## Lo del conjunto con el que se va a entrar a la Carrera (el guardado; `prueba`: el de --skin). Game lo pide en otro
+## hilo mientras se cierra el telón del corazón: cargado al armarla, en el hilo del juego, era un tercio del segundo
+## que el corazón se quedaba quieto.
+static func rutas_de_entrada(prueba := "") -> Array[String]:
+	if not ResourceLoader.exists(SKINS_DATOS):
+		return []
+	var datos: Dictionary = load(SKINS_DATOS).data
+	var cfg := ConfigFile.new()
+	cfg.load(GUARDADO)  # (si no existe queda vacío)
+	return rutas_conjunto(datos, elegido(datos, String(cfg.get_value("carrera", "skin", "")), prueba))
+
+
+## Pide en otro hilo lo que hace falta para ponerle un conjunto (y, con `modelo`, el modelo mismo); lo que ya está en
+## memoria no se pide.
+func precargar(id: String, modelo := false) -> void:
+	var rutas := _rutas(id)
+	if modelo:
+		rutas.append(MODELO)
+	for r in rutas:
+		if not (r in _pedidas) and not ResourceLoader.has_cached(r):
+			_pedidas.append(r)
+			ResourceLoader.load_threaded_request(r)
+
+
+## ¿Todavía se está cargando algo de lo pedido?
+func cargando() -> bool:
+	for r in _pedidas:
+		if ResourceLoader.load_threaded_get_status(r) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return true
+	return false
+
+
+## Retira lo pedido y lo deja en memoria (espera si algo no terminó): después de esto se la puede armar y vestir en
+## otro hilo sin que ese hilo le pida nada al cargador. Al terminar, despejar().
+func retirar() -> void:
+	for r in _pedidas:
+		_retenidas.append(ResourceLoader.load_threaded_get(r))
+	_pedidas.clear()
+
+
+func despejar() -> void:
+	_retenidas.clear()
+
+
+## Algo de un conjunto: si se pidió en otro hilo, lo retira (espera si todavía no terminó); si no, lo carga acá.
+func _res(ruta: String) -> Resource:
+	if ruta in _pedidas:
+		_pedidas.erase(ruta)
+		return ResourceLoader.load_threaded_get(ruta)
+	return load(ruta)
+
+
+## Como vestir(), pero sin trabar el juego: carga el conjunto en otro hilo y se lo pone cuando termina (lo mira
+## avanzar()). Cargado en el hilo del juego, cada cambio en el selector era un cuadro de 0,3 a 0,45 s en el celular
+## (la escena, con sus texturas de color y de relieve).
+func pedir(id: String) -> void:
+	pedida = ""
+	if _rutas(id).is_empty():
+		vestir(id)
+		return
+	precargar(id)
+	pedida = id
+
+
+## Si hay un conjunto pedido, se lo pone ya (esperando lo que falte cargar): antes de largar una carrera.
+func terminar_pedido() -> void:
+	if pedida != "":
+		var id := pedida
+		pedida = ""
+		vestir(id)
+
+
+func _exit_tree() -> void:
+	soltar()
+
+
+## Lo pedido que nadie usó se retira (si no, queda en memoria hasta cerrar el juego). Quien la libere sin haberla
+## colgado del árbol tiene que llamarla antes.
+func soltar() -> void:
+	for r in _pedidas:
+		if ResourceLoader.load_threaded_get_status(r) == ResourceLoader.THREAD_LOAD_LOADED:
+			ResourceLoader.load_threaded_get(r)
+	_pedidas.clear()
+	_retenidas.clear()
+
+
+## Le pone un conjunto (con "" o uno que no existe queda como vino). La deja quieta, esperando.
+func vestir(id: String) -> void:
+	var info: Dictionary = (_datos.get("skins", {}) as Dictionary).get(id, {})
+	if info.is_empty() or not ResourceLoader.exists(SKINS + id + ".glb"):
+		id = ""
+	if _skin_nodo != null:  # el cuerpo y el pelo vuelven a su esqueleto
+		for m in _propias:
+			m.reparent(_base_esq, false)
+		_skin_nodo.queue_free()
+		_skin_nodo = null
+		_mats_skin.clear()
+	var esq := _base_esq
+	var manda := _base_anim
+	var tex := _tex_cuerpo
+	var mascara: Texture2D = null
+	alza = 0.0
+	if id != "":
+		_skin_nodo = (_res(SKINS + id + ".glb") as PackedScene).instantiate()
+		_giro.add_child(_skin_nodo)
+		esq = _skin_nodo.find_child("Skeleton3D", true, false) as Skeleton3D
+		manda = _skin_nodo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		_ciclos(manda)
+		for m: MeshInstance3D in _skin_nodo.find_children("*", "MeshInstance3D", true, false):
+			var original := m.mesh.surface_get_material(0) as BaseMaterial3D
+			var mat := ShaderMaterial.new()
+			var calzado := "botas" in String(m.name) or "zapat" in String(m.name)
+			mat.shader = load("res://scripts/carrera/tiny_carrera_calzado.gdshader" if calzado
+				else "res://scripts/carrera/tiny_carrera_prenda.gdshader")
+			mat.set_shader_parameter("albedo_tex", original.albedo_texture)
+			var sin: String = Game.args.get("sin", "")
+			if not calzado:
+				# el relieve de la tela (su mapa) y la sombra propia (en el color de los vértices): ver el shader
+				if original.normal_enabled and original.normal_texture != null and not ("relieve" in sin):
+					mat.set_shader_parameter("relieve_tex", original.normal_texture)
+					mat.set_shader_parameter("con_relieve", 1.0)
+				if "sombra" in sin:
+					mat.set_shader_parameter("sombra_propia", 0.0)
+			_preparar(m, mat)
+			_mats_skin.append(mat)
+		for m in _propias:
+			m.owner = null  # (era el modelo: fuera del árbol nadie se lo saca, y al cambiarla de padre avisaría)
+			m.reparent(esq, false)
+		alza = float(info.get("alza", 0.0))
+		if String(info.get("cuerpo", "")) != "":
+			tex = _res(SKINS + "cuerpo_%s.jpg" % String(info.cuerpo))
+		if bool(info.get("mascara", false)):
+			mascara = _res(SKINS + id + "_mascara.png")
+		_skin_nodo.position.y = alza  # (la suela queda apoyada en el piso)
+	_mat_cuerpo.set_shader_parameter("albedo_tex", tex)
+	_mat_cuerpo.set_shader_parameter("mascara", mascara)
+	_mat_cuerpo.set_shader_parameter("con_mascara", 1.0 if mascara != null else 0.0)
+	if "sombra" in String(Game.args.get("sin", "")):  # (prueba: sin la sombra de la ropa sobre el cuerpo)
+		_mat_cuerpo.set_shader_parameter("sombra_ropa", 0.0)
+	_base_anim.stop()
+	anim = manda
+	skin = id
+	quieta()
+
+
+## De frente a la cámara, esperando (para elegir el conjunto y para sacar las miniaturas); `grados`: girada eso
+## (para mirarla de costado o de espaldas en las pruebas).
+func posar(grados := 0.0) -> void:
+	quieta()
+	_festeja = true  # (así avanzar() no la vuelve a dar vuelta)
+	_giro.rotation = Vector3(0, deg_to_rad(grados), 0)
+
+
+func quieta() -> void:
+	_festeja = false
+	saltando = false
+	_fin_desliza()
+	pies = 0.0
+	_giro.rotation = Vector3(0, PI, 0)
+	_giro.position = Vector3.ZERO
+	anim.speed_scale = 1.0
+	anim.play("espera", 0.25)
+
+
+func a_correr() -> void:
+	_festeja = false
+	anim.play("correr", 0.25)
+
+
+## Cambia al carril de al lado (dir -1 o 1). Devuelve si pudo.
+func mover(dir: int) -> bool:
+	if _festeja or absi(carril + dir) > 1:
+		return false
+	carril += dir
+	_desde_x = x
+	_cambio = 0.0
+	_lado = float(dir)
+	return true
+
+
+func saltar() -> bool:
+	if saltando or _festeja:
+		return false
+	_fin_desliza()  # (desde la deslizada se puede saltar: se levanta de un salto)
+	saltando = true
+	_salto_t = 0.0
+	_salto_apuro = 1.0
+	anim.speed_scale = 1.0
+	anim.play(SALTO, 0.07)
+	return true
+
+
+## Se tira al piso y se desliza (para pasar por debajo de lo que cruza a la altura de la cabeza). Devuelve si pudo:
+## en el aire no puede, pero el salto se apura para que caiga enseguida (hay que volver a pedirlo al apoyar).
+func deslizar() -> bool:
+	if _festeja or deslizando:
+		return false
+	if saltando:
+		_salto_apuro = 2.6
+		anim.speed_scale = 2.6
+		return false
+	deslizando = true
+	agachada = false
+	_desliza_t = 0.0
+	_desliza_arriba = -1.0
+	anim.speed_scale = 1.6
+	if anim.has_animation(DESLIZA):
+		anim.play_section(DESLIZA, DESLIZA_ENTRA, DESLIZA_SALE, 0.08)
+	return true
+
+
+func _fin_desliza() -> void:
+	deslizando = false
+	agachada = false
+	if _giro != null:
+		_giro.scale = Vector3.ONE
+
+
+## Se choca algo: se aclara un instante y se achica y vuelve (no se cae: sigue corriendo).
+func chocar() -> void:
+	_destello = 1.0
+	var tw := create_tween()
+	tw.tween_property(_giro, "scale", Vector3(1.12, 0.86, 1.12), 0.07)
+	tw.tween_property(_giro, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Se quedó sin vidas: frena, se da vuelta hacia la cámara y se queda esperando (sin drama: se vuelve a intentar).
+func descansar() -> void:
+	_festeja = true  # (ya no cambia de carril ni salta)
+	saltando = false
+	_fin_desliza()
+	pies = 0.0
+	anim.speed_scale = 1.0
+	anim.play("espera", 0.4)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_giro, "rotation", Vector3.ZERO, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_giro, "position:y", 0.0, 0.2)
+
+
+## Llegó: se da vuelta hacia la cámara y festeja.
+func festejar() -> void:
+	_festeja = true
+	saltando = false
+	_fin_desliza()
+	pies = 0.0
+	anim.speed_scale = 1.0
+	anim.play("festejo", 0.35)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_giro, "rotation", Vector3.ZERO, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_giro, "position:y", 0.0, 0.2)
+
+
+## La deslizada, cuadro a cuadro: rápido hasta el piso, despacio mientras va por el piso (ese tramo de la animación
+## dura 0,36 s y acá DESLIZA_DURA) y rápido al levantarse; después, a correr.
+func _deslizarse(delta: float) -> void:
+	_desliza_t += delta
+	if not anim.has_animation(DESLIZA):  # (un conjunto sin la animación: se achica y listo)
+		var baja := _desliza_t > DESLIZA_BAJA.x and _desliza_t < DESLIZA_DURA + 0.1
+		agachada = baja
+		_giro.scale = Vector3(1.0, 0.45 if baja else 1.0, 1.0)
+		if _desliza_t > DESLIZA_DURA + 0.25:
+			_fin_desliza()
+		return
+	var en := anim.current_animation_position
+	if anim.current_animation != DESLIZA or not anim.is_playing() or en >= DESLIZA_SALE - 0.02:
+		_fin_desliza()
+		anim.play("correr", 0.18)
+		return
+	if en < DESLIZA_PISO.x:
+		anim.speed_scale = 1.6
+	elif en < DESLIZA_PISO.y:
+		anim.speed_scale = (DESLIZA_PISO.y - DESLIZA_PISO.x) / DESLIZA_DURA
+	else:
+		anim.speed_scale = 1.5
+		if _desliza_arriba < 0.0:
+			_desliza_arriba = _desliza_t
+	agachada = _desliza_t >= DESLIZA_BAJA.x and (_desliza_arriba < 0.0 or _desliza_t - _desliza_arriba < DESLIZA_BAJA.y)
+
+
+## `paso`: metros entre carriles. `ritmo`: a cuánto corre respecto de la animación (1 = 4,9 m/s).
+func avanzar(delta: float, paso: float, ritmo: float) -> void:
+	if pedida != "":  # el conjunto pedido: se lo pone cuando terminó de cargarse todo lo suyo
+		var listo := true
+		for r in _rutas(pedida):
+			if r in _pedidas and ResourceLoader.load_threaded_get_status(r) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				listo = false
+		if listo:
+			terminar_pedido()
+	if _cambio < 1.0:
+		_cambio = minf(_cambio + delta / CAMBIO, 1.0)
+	var k := 1.0 - pow(1.0 - _cambio, 2.0)  # sale rápido y llega suave
+	x = lerpf(_desde_x, carril * paso, k)
+	position.x = x
+	if _festeja:
+		_sombra.scale = Vector3.ONE
+		return
+	# Se inclina hacia donde va y gira un poco el cuerpo mientras cambia de carril.
+	var ladeo := _lado * sin(_cambio * PI)
+	_giro.rotation = Vector3(0, PI - ladeo * 0.3, -ladeo * 0.16)
+	if saltando:
+		_salto_t += delta * _salto_apuro
+		var u := clampf(inverse_lerp(SALTO_AIRE.x, SALTO_AIRE.y, _salto_t), 0.0, 1.0)
+		var arco := sin(u * PI)
+		pies = arco * SALTO_PIES
+		_giro.position.y = arco * SALTO_EXTRA
+		if _salto_t >= SALTO_DURA - 0.1:
+			saltando = false
+			pies = 0.0
+			_giro.position.y = 0.0
+			anim.play("correr", 0.12)
+	elif deslizando:
+		_deslizarse(delta)
+	else:
+		_ritmo = lerpf(_ritmo, ritmo, 1.0 - exp(-delta * 8.0))
+		anim.speed_scale = clampf(_ritmo, 0.35, 1.6)
+	_sombra.scale = Vector3.ONE * (1.0 - 0.35 * pies / SALTO_PIES)
+	if deslizando:  # (acostada: la sombra redonda se alarga)
+		_sombra.scale = Vector3(1.0, 1.0, 1.7 if agachada else 1.3)
+	if _destello > 0.0:
+		_destello = maxf(_destello - delta * 3.2, 0.0)
+		for m in _mats + _mats_skin:
+			m.set_shader_parameter("destello", _destello * (0.5 + 0.5 * sin(_destello * 26.0)))

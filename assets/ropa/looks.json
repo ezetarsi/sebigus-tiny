@@ -1,0 +1,36 @@
+{
+ "orden": [
+  "deportiva",
+  "adventure",
+  "lucy",
+  "galaxia",
+  "color"
+ ],
+ "looks": {
+  "deportiva": {
+   "color": "d9d0f5",
+   "alza": 37.2,
+   "sin_remera": false
+  },
+  "adventure": {
+   "color": "b8f0e0",
+   "alza": 37.2,
+   "sin_remera": false
+  },
+  "lucy": {
+   "color": "ffd3e8",
+   "alza": 37.2,
+   "sin_remera": true
+  },
+  "galaxia": {
+   "color": "c7a8ff",
+   "alza": 68.4,
+   "sin_remera": true
+  },
+  "color": {
+   "color": "bfe6ff",
+   "alza": 68.4,
+   "sin_remera": true
+  }
+ }
+}

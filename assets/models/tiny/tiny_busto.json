@@ -1,0 +1,37 @@
+{
+ "px": 0.0006,
+ "alto": 1384,
+ "perfil_desde_y": [
+  -70.0,
+  -30.0
+ ],
+ "prioridad_frente": 6.0,
+ "piso_frente": [
+  0.2,
+  0.06
+ ],
+ "relleno": 0.001,
+ "domo": 44,
+ "visibilidad": true,
+ "perfil_bajo_menton": [
+  494,
+  544
+ ],
+ "vistas": {
+  "frente": {
+   "eje": 489.52941176470586,
+   "angulo": 0.0,
+   "ancho": 1105
+  },
+  "perfil_der": {
+   "eje": 592.135294117647,
+   "angulo": -90.0,
+   "ancho": 1098
+  },
+  "perfil_izq": {
+   "eje": 484.8352941176471,
+   "angulo": 90.0,
+   "ancho": 1091
+  }
+ }
+}
