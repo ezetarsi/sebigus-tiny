@@ -221,11 +221,22 @@ func _adoptar(cual: String, l: CarreraLugar) -> void:
 ## ahora (el del nivel; en el modo libre, el de esta vuelta y el de la que sigue); a los demás se les sacan. Se
 ## cargan en otro hilo: modelos_listos() dice cuándo están y los pone.
 func pedir_modelos(cuales: Array) -> void:
-	for nombre: String in lugares:
-		if not (nombre in cuales):
+	for nombre: String in lugares.keys():
+		if nombre in cuales:
+			continue
+		if nombre == "playa":
+			# (la playa no tiene piezas armadas a mano: fuera de uso se suelta entera, con sus 12 texturas; lo que
+			# ya está colocado sigue con sus mallas hasta que queda atrás)
+			lugares.erase(nombre)
+		else:
 			(lugares[nombre] as CarreraLugar).sacar_modelos()
 	_con_modelos.clear()
 	for cual: String in cuales:
+		if cual == "playa":  # (sus modelos se piden en otro hilo; se arma cuando están: ver modelos_listos)
+			if not lugares.has("playa"):
+				CarreraPlaya.pedir()
+				_con_modelos.append(cual)
+			continue
 		_asegurar(cual)
 		if lugares.has(cual) and (lugares[cual] as CarreraLugar).tiene_modelos():
 			_con_modelos.append(cual)
@@ -236,6 +247,13 @@ func pedir_modelos(cuales: Array) -> void:
 func modelos_listos() -> bool:
 	var todos := true
 	for cual in _con_modelos:
+		if cual == "playa":
+			if not lugares.has("playa"):
+				if CarreraPlaya.lista():
+					_asegurar("playa")  # (con los modelos ya cargados: 0,1 a 0,2 s en el celular)
+				else:
+					todos = false
+			continue
 		var l: CarreraLugar = lugares[cual]
 		if l.con_modelos:
 			continue

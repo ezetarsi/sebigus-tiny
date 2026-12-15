@@ -495,7 +495,8 @@ func pares() -> Dictionary:
 func _mat_modelo(textura: Texture2D, matiz: float, nada: bool) -> ShaderMaterial:
 	var clave := "%d/%.3f/%s" % [textura.get_instance_id() if textura != null else 0, matiz, nada]
 	if not _mats_modelos.has(clave):
-		var valores := {"con_textura": 1.0, "viveza": 1.1}
+		# (una variante de color, con el matiz corrido, va menos saturada: el osito verde salía fluorescente)
+		var valores := {"con_textura": 1.0, "viveza": 1.1 if matiz == 0.0 else 0.82}
 		if nada:
 			valores.merge(datos.get("nada", {}))
 		else:

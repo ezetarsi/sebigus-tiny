@@ -5,8 +5,9 @@ Lista armada el 15/12/2026 a partir de las piezas que hoy usa cada lugar en el j
 
 **Actualizado el 15/12/2026, después de pedir:** con el OK de Ezequiel ("Y sí, pedí") se pidieron ese mismo día
 Dulces (22), Nieve (15) y las gaviotas de la playa (1): 38 modelos, 1.482 créditos, todos bien a la primera. Ya
-están en el juego (build 0.25.0). Quedan 33 créditos hasta el 14/01/2027. **Falta pedir: Parque (12, 468), Bosque
-(13, 507), Show (13, 507) y Mar (27, 1.053): 65 modelos, 2.535 créditos.** El parque va primero.
+están en el juego (build 0.25.0). Quedan 33 créditos hasta el 14/01/2027. **Falta pedir: Parque (20, 780: los 12 de
+abajo y 8 piezas nuevas), Bosque (13, 507), Show (13, 507) y Mar (27, 1.053): 73 modelos, 2.847 créditos.** El
+parque va primero; sus descripciones ya están escritas en `tools/tiny3d/meshy_escena.py`.
 
 - Saldo de Meshy ese día: **1.515 créditos** (1.000 del mes, se renuevan el 14/01/2027, y 515 fijos).
 - Cada modelo: **39 créditos** (9 la imagen y 30 el modelo con textura 2K, a los precios del 01/12/2026;
@@ -59,6 +60,22 @@ sombras como a los demás (eso es trabajo en el juego, gratis).
 | 12 | Arco de globos | la llegada y los puestos de control |
 
 Se queda en el juego: las nubes, las lomas del fondo, el cordón a rayas del camino.
+
+**Piezas nuevas del parque (15/12/2026):** ese día el parque pasó a tener sol y sombras y se le sumaron ocho
+cosas, hoy armadas a mano. Como modelos serían 8 más, 312 créditos (el Parque completo: 20 modelos, 780):
+
+| # | Modelo | Para qué |
+|---|---|---|
+| 13 | Banco de plaza | decorado, junto al camino |
+| 14 | Farol de dos brazos, prendido | decorado |
+| 15 | Fuente con agua | decorado |
+| 16 | Cantero de flores | decorado, junto al camino |
+| 17 | Molinete de viento | decorado |
+| 18 | Calesita | decorado |
+| 19 | Glorieta | decorado |
+| 20 | Globo aerostático (dos colores) | va a la deriva por el cielo |
+
+Las mariposas y los pétalos que caen se quedan en el juego.
 
 ## Playa (Medio): 1 modelo, 39 créditos (ya tiene 12)
 

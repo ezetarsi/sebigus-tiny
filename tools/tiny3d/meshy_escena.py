@@ -48,6 +48,8 @@ STYLE = ("Stylized 3D game asset for a cute children's mobile game about a fashi
 # El mundo y la paleta de cada lugar (la playa usa STYLE tal cual). El fondo de la nieve no es blanco: con nieve
 # blanca sobre fondo blanco, al pasar la imagen a 3D se pierde el borde.
 MUNDOS = {
+    "parque": ("in a cheerful pastel toy park on a sunny day",
+               "bubblegum pink, turquoise, lilac, warm yellow, cream white, mint green", "Pure white background"),
     "dulces": ("in a pastel candy land where everything is made of sweets",
                "bubblegum pink, turquoise, lilac, warm yellow, cream white, mint green, strawberry red, milk "
                "chocolate brown", "Pure white background"),
@@ -295,6 +297,85 @@ COSAS = {
         "isla": {"alto": 1.0, "caras": 4000, "que": (
             "A small floating iceberg: a chunky block of light turquoise ice with rounded faceted sides and a flat "
             "top covered in thick white snow, with a tiny snowy pine tree and a little red gift box on top.")},
+    },
+    # El Parque (el primer nivel). SIN PEDIR: el 15/12/2026 quedaban 33 créditos. Los doce primeros son los de la
+    # lista que vio Ezequiel (468); los ocho de abajo, las piezas nuevas que se le sumaron al parque ese día (312).
+    # Las variantes de color (regalo, árbol, casita, globo) salen del mismo modelo, con el matiz corrido en el juego.
+    "parque": {
+        "regalo": {"alto": 1.3, "caras": 4000, "que": (
+            "A big gift box: a chunky cube wrapped in bubblegum pink paper with big white polka dots, tied with a "
+            "thick white ribbon and a big puffy white bow on top. Nothing else.")},
+        "torre": {"alto": 1.9, "caras": 6000, "que": (
+            "A tower of two big toy blocks stacked a little crooked, like chunky wooden baby blocks with rounded "
+            "corners: the bottom one warm yellow with a big pink star embossed on its front, the top one turquoise "
+            "with a big white heart embossed on its front, and a bubblegum pink ball resting on top.")},
+        "valla": {"alto": 0.6, "caras": 4000, "que": (
+            "A low toy hurdle: two short fat white posts with a turquoise ball on top, joined by one thick "
+            "horizontal bar with wide bubblegum pink and white stripes. It is low: about knee height, much wider "
+            "than tall. Seen from its long side.")},
+        "rodante": {"alto": 1.0, "caras": 3000, "que": (
+            "A big toy ball, perfectly round and glossy, with eight vertical segments that alternate a color and "
+            "white: bubblegum pink, white, turquoise, white, warm yellow, white, lilac, white. Nothing else.")},
+        "pasa": {"alto": 1.3, "caras": 10000, "que": (
+            "A festive bunting carried by balloons: on the left and on the right, far apart, a bunch of three round "
+            "glossy balloons in pink, turquoise, lilac and yellow, and between the two bunches a thick, chunky rope "
+            "with big thick triangular pennant flags in pink, turquoise, yellow and lilac hanging close together, "
+            "sagging a little in the middle. One long horizontal object, much wider than tall, seen from the front.")},
+        "arbol": {"alto": 2.9, "caras": 7000, "que": (
+            "A cute round toy tree: a short thick light brown trunk and a big fluffy crown made of four soft rounded "
+            "lumps in bubblegum pink, like cotton candy, sprinkled with small white blossoms. A tiny patch of mint "
+            "green grass at its base.")},
+        "pino": {"alto": 2.6, "caras": 6000, "que": (
+            "A cute toy pine tree: three thick rounded cone layers in fresh mint green, each one a little lighter "
+            "than the one below, and a short light brown trunk. A tiny patch of mint green grass at its base.")},
+        "casita": {"alto": 2.9, "caras": 9000, "que": (
+            "A cute little toy cottage: cream white walls with rounded corners, a steep bubblegum pink roof with "
+            "scalloped tiles, a rounded lilac door with a heart-shaped window, two windows with warm yellow panes "
+            "and little flower boxes full of pink flowers, and a small chimney.")},
+        "arbusto": {"alto": 0.8, "caras": 4000, "que": (
+            "A round toy bush made of three soft rounded lumps in fresh mint green, dotted with small chunky "
+            "flowers in pink, yellow and white. Nothing else.")},
+        "globos": {"alto": 2.5, "caras": 5000, "que": (
+            "A bunch of five big round glossy balloons (pink, yellow, lilac, turquoise and white) on thick strings "
+            "tied to a small pink gift box that sits on the ground, with a big yellow star-shaped balloon on top of "
+            "the bunch.")},
+        "banderines": {"alto": 5.0, "caras": 8000, "que": (
+            "A festive gateway: two tall white poles with a pink ball on top, far apart, joined near the top by a "
+            "thick sagging rope with thirteen big thick triangular pennant flags in pink, turquoise, lilac and "
+            "yellow hanging close together. Seen from the front.")},
+        "meta": {"alto": 4.8, "caras": 10000, "que": (
+            "A finish line arch made of balloons: two columns of big round glossy balloons joined at the top by an "
+            "arch of balloons, all packed tightly together, in bubblegum pink, turquoise, lilac and warm yellow. "
+            "Seen from the front.")},
+        # las piezas nuevas del parque (15/12/2026)
+        "banco": {"alto": 1.0, "caras": 5000, "que": (
+            "A cute park bench made of thick wooden slats painted bubblegum pink and white, with turquoise side "
+            "supports and armrests with rounded ends.")},
+        "farol": {"alto": 2.4, "caras": 5000, "que": (
+            "A cute park street lamp: a thick white post on a rounded base with two curved arms at the top, each "
+            "holding a round glass globe glowing warm yellow under a small pink cap, and a pink ball on top of the "
+            "post.")},
+        "fuente": {"alto": 2.0, "caras": 9000, "que": (
+            "A cute park fountain: a round cream white basin with a pink rim, full of turquoise water, a central "
+            "column holding a smaller pink bowl, thick smooth streams of turquoise water falling from the bowl into "
+            "the basin, and a rounded jet of water on top.")},
+        "flores": {"alto": 0.5, "caras": 4000, "que": (
+            "A small flower bed: a low rounded mound of mint green leaves with seven chunky daisy-like flowers on "
+            "short thick stems, in pink, yellow, white and lilac, each with a round yellow center.")},
+        "molinete": {"alto": 1.6, "caras": 4000, "que": (
+            "A toy pinwheel: a thick white stick planted in a tiny mound of grass, with a big pinwheel of four thick "
+            "curled blades in pink, turquoise, yellow and lilac and a white button in the center.")},
+        "calesita": {"alto": 3.6, "caras": 12000, "que": (
+            "A cute toy carousel: a round pink platform, a central white column, a cone roof with wide pink and "
+            "white stripes and a scalloped turquoise edge with small round light bulbs, a gold ball on top, and six "
+            "chunky little toy horses in pastel colors on golden poles.")},
+        "glorieta": {"alto": 3.4, "caras": 9000, "que": (
+            "A cute white park gazebo: a round raised floor, eight thick white columns with a low railing between "
+            "them, and a bubblegum pink dome roof with a scalloped edge and a gold ball on top.")},
+        "globo": {"alto": 3.0, "caras": 6000, "que": (
+            "A cute hot air balloon: a big round balloon with wide vertical stripes in bubblegum pink and white and "
+            "a scalloped turquoise band around its widest part, with a small wicker basket hanging below it by four "
+            "thick ropes.")},
     },
 }
 

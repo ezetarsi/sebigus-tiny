@@ -198,7 +198,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	listo.emit()
-	CarreraPlaya.pedir()  # (los modelos de la playa se cargan en otro hilo mientras se elige el nivel)
+	# (los modelos de la playa ya no se piden acá: como los de Dulces y Nieve, recién cuando se va a correr ahí)
 	_hilo_ok = true  # (y los demás lugares se arman en otro hilo, desde el cartel de niveles: ver ELEGIR)
 
 
@@ -700,10 +700,10 @@ func start_level(i: int) -> void:
 	vuelta = 0
 	_nivel = _nivel_libre(0) if libre else _con_lugar(LEVELS[level])
 	if libre:
-		# En el modo libre se pasa por todos los lugares, pero de a uno (uno cada 168 m): acá se arma solo el
-		# segundo (hace falta a los 68 m) y los demás los sigue armando el otro hilo mientras se corre. Armarlos
-		# todos acá antes de largar era una espera de varios segundos.
-		mundo.preparar_lugar(LIBRE_LUGARES[1])
+		# En el modo libre se pasa por todos los lugares, pero de a uno (uno cada 168 m): acá se pide solo el
+		# segundo (hace falta a los 68 m; más abajo, con los modelos) y los demás los sigue armando el otro hilo
+		# mientras se corre. Armarlos todos acá antes de largar era una espera de varios segundos.
+		pass
 	else:
 		mundo.cortar()  # (el otro hilo deja de armar lugares: el de esta carrera, si falta, se arma acá)
 	# Los modelos del lugar (los de Meshy) se cargan recién ahora, en otro hilo, y solo los de este lugar: mientras
@@ -961,11 +961,8 @@ func _process(delta: float) -> void:
 			if _prepara_t > 0.3 and not Game.en_transicion() and not _cargando_nivel:
 				_prepara_t = 0.0
 				mundo.recoger()  # (los que arma el otro hilo)
-				# (de a una cosa por vez: la playa armada en el mismo cuadro en que se larga el otro hilo tardaba
-				# más del doble, 0,24 s en vez de 0,1, y con las texturas de los lugares era un cuadro de 0,29 s)
-				if not mundo.lugares.has("playa") and CarreraPlaya.lista():
-					mundo.preparar_lugar("playa")
-				elif _hilo_ok:
+				# (la playa ya no se arma acá: sus modelos se cargan al elegir un nivel que pasa por ella)
+				if _hilo_ok:
 					mundo.preparar_todos()  # (la primera vez, y cada vez que se vuelve al cartel con lugares sin armar)
 		Estado.LARGADA:
 			tiny.avanzar(delta, CarreraMundo.CARRIL, 1.0)
