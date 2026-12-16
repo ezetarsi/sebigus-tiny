@@ -51,7 +51,7 @@ Primero Android; iOS cuando la versión de Android esté aprobada.
 - Identidad: lila/violeta, rosa chicle y turquesa (`scripts/ui/ui.gd`); fondos de Diseño; lema «Juguemos juntas».
 - Créditos del generador de medios: no gastar sin OK escrito de Ezequiel y antes ver el costo con `get_cost`
   (plan gratis; quedan 3,9 de 10 el 04/11/2026, después de la voz del maquillaje; el 16/12/2026 el plan es
-  Starter y hay 109,46 créditos). El servicio de voz a veces
+  Starter y había 109,46 créditos; después de las pruebas de voz con Luna y Remy, 108,26). El servicio de voz a veces
   rechaza pedidos seguidos (429): de a uno anda.
 - Meshy (modelos 3D por API, https://docs.meshy.ai): la clave está en la variable de entorno de usuario
   `MESHY_API_KEY` (no va al proyecto). Mismo criterio: ver el costo y OK escrito de Ezequiel antes de cada pedido.
@@ -225,6 +225,15 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
   frases se pidieron con el modelo `text2speech_v2`, variante `elevenlabs`: 0,15 créditos por frase en noviembre
   (las 32, unos 4,8). Para cambiarla: él dice el nombre de la que le gusta, se le manda una frase de prueba con esa
   voz y, con el costo a la vista y su OK, se regeneran las 32 de a una, `build_assets.py`, importar y exportar.
+  **Pruebas con Luna y Remy (16/12/2026,** Ezequiel: "Probá hacer las voces con Luna y Remy y dame previews para
+  ver como suenan"; 1,2 créditos: 8 frases a 0,15): cuatro frases del guion con cada una (`hola`, `casi`,
+  `memo_gane`, `maq_lista`), en `art_source/voz/pruebas/<luna|remy>/<id>.mp3` (mismo nombre y mismo formato que las
+  del juego, 128 kbps mono: si elige una, esas cuatro ya sirven y faltan 28, 4,2 créditos); en
+  `pruebas/escuchar/` están las copias que se le mandaron por el chat, con las mismas cuatro de Annie para comparar.
+  Luna es la `voice_id` `375a3398-e3b4-4f91-845d-42181e352899` y Remy la `b9c5c5db-4eb7-468a-a0b7-d06423af0335`
+  (las dos, "preset", mujer joven). Pedidas de a dos por tanda (`generate_audio_batch`), ninguna rechazada.
+  `build_assets.py` solo copia los mp3 sueltos de `art_source/voz/`: lo que hay en `pruebas/` no va al juego.
+  Sin decidir cuál queda (yo no puedo escuchar audio: la pronunciación y el voseo los juzga él).
 - **Música:** la canción "Nuestra revolución" (cantada) en el inicio y el menú y su instrumental mientras se juega
   (`assets/audio/musica/menu.mp3`, `juego.mp3`; `Sfx.music_for(pantalla)`, que llama `Game` al cambiar de pantalla).
 - **Efectos:** síntesis propia con `tools/make_audio.py` (15 efectos: los 10 de siempre y, para la Carrera, `moneda`,
