@@ -51,7 +51,7 @@ Primero Android; iOS cuando la versión de Android esté aprobada.
 - Identidad: lila/violeta, rosa chicle y turquesa (`scripts/ui/ui.gd`); fondos de Diseño; lema «Juguemos juntas».
 - Créditos del generador de medios: no gastar sin OK escrito de Ezequiel y antes ver el costo con `get_cost`
   (plan gratis; quedan 3,9 de 10 el 04/11/2026, después de la voz del maquillaje; el 16/12/2026 el plan es
-  Starter y había 109,46 créditos; después de las pruebas de voz con Luna y Remy, 108,26). El servicio de voz a veces
+  Starter y había 109,46 créditos; después de las pruebas de voz con Luna, Remy y Chloe, 107,66). El servicio de voz a veces
   rechaza pedidos seguidos (429): de a uno anda.
 - Meshy (modelos 3D por API, https://docs.meshy.ai): la clave está en la variable de entorno de usuario
   `MESHY_API_KEY` (no va al proyecto). Mismo criterio: ver el costo y OK escrito de Ezequiel antes de cada pedido.
@@ -232,6 +232,8 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
   `pruebas/escuchar/` están las copias que se le mandaron por el chat, con las mismas cuatro de Annie para comparar.
   Luna es la `voice_id` `375a3398-e3b4-4f91-845d-42181e352899` y Remy la `b9c5c5db-4eb7-468a-a0b7-d06423af0335`
   (las dos, "preset", mujer joven). Pedidas de a dos por tanda (`generate_audio_batch`), ninguna rechazada.
+  Ese mismo día sumó una tercera ("y agregá a Chloe"; 0,6 créditos): las mismas cuatro frases en
+  `pruebas/chloe/`; Chloe es la `voice_id` `e9cfbbf0-4476-46be-b396-596eb774b165` ("preset", mujer joven).
   `build_assets.py` solo copia los mp3 sueltos de `art_source/voz/`: lo que hay en `pruebas/` no va al juego.
   Sin decidir cuál queda (yo no puedo escuchar audio: la pronunciación y el voseo los juzga él).
 - **Música:** la canción "Nuestra revolución" (cantada) en el inicio y el menú y su instrumental mientras se juega
