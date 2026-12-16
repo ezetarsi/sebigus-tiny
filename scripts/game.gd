@@ -70,7 +70,7 @@ func _ready() -> void:
 		var kv := a.strip_edges().trim_prefix("--").split("=", true, 1)
 		if kv[0] in ["scene", "shot", "wait", "level", "autoplay", "peek", "turn", "zoom", "blink", "talk", "accesorio",
 				"via", "frames", "every", "ajustes", "sin", "look", "tab", "bandeja", "grupo", "escala", "modelo", "pelo", "vivo",
-				"lupa", "avanza", "vista3d", "skin", "mini", "gira", "imagen", "rota", "festejo", "record", "ranking", "edad", "records", "pregunta", "largo", "lugar", "elige", "solo", "cuenta", "desafio", "modos", "cual", "tiny", "guia", "elegir", "piezas"]:
+				"lupa", "avanza", "vista3d", "skin", "mini", "gira", "imagen", "rota", "festejo", "record", "ranking", "edad", "records", "pregunta", "largo", "lugar", "elige", "solo", "cuenta", "desafio", "modos", "cual", "tiny", "guia", "elegir", "piezas", "demo"]:
 			args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_largo = int(args.get("largo", _largo))
 	# Las tablas con otros jugadores: solo si ya se pasó la pantalla de edad como grande (un cuadro después: ya

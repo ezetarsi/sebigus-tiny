@@ -44,7 +44,7 @@ const PIXELS_3D := 2500000.0         ## cuántos pixeles pinta como mucho la vis
 ## sabe qué es pelo, y así se tiñe también el pelo que de frente queda tapado. Cuánto falta se cuenta con el pelo que
 ## se ve de frente (canal B de zonas2.png).
 const ZONES := {
-	"labios": [0, 0, 1, 0.8, "color_labios", "maq_labial", 0.35, 0],
+	"labios": [0, 0, 1, 0.72, "color_labios", "maq_labial", 0.35, 0],
 	"sombra": [0, 1, 1, 0.75, "color_sombra", "maq_sombra", 0.35, 0],
 	"rubor": [0, 2, 1, 0.7, "color_rubor", "maq_rubor", 0.3, 0],
 	"delineador": [1, 0, 2, 0.75, "color_delineador", "maq_ojos", 0.4, 1],
@@ -55,8 +55,15 @@ const ZONES := {
 ## (el delineador y las pestañas se pisan con los párpados y entre sí).
 const LAYERS := 3
 ## size: diámetro del pincel (px de las texturas de pintura, con el zoom normal).
+## El labial (Ezequiel, 16/12/2026: "Que sea un poco más fácil el área de colorear (el hitbox) los labios"): los
+## labios son 40 celdas en 5 filas y, de cerca, con el pincel de 22 una pasada de lado a lado pintaba como mucho el
+## 75 %, y solo si iba justo por el medio (a 12 px de diseño ya caía al 43 a 58 %); hacía falta el 80 %. Con 30 y el
+## 72 %, una pasada por el medio alcanza y dos por cualquier parte del labio también (prueba: --autoplay=10).
+## iman: lo que perdona un toque que cae afuera de la zona pero pegado a ella (px de las texturas de pintura, con
+## el zoom normal): se pinta como si hubiera caído en el borde (ver _hacia_zona). Debajo del dedo no se ve nada, y
+## los labios de cerca miden 5 mm de alto en el celular.
 const TOOLS := [
-	{"id": "labial", "zona": "labios", "size": 22.0,
+	{"id": "labial", "zona": "labios", "size": 30.0, "iman": 11.0,
 		"colors": ["ff2d7a", "ff4f6b", "e0193e", "ff7f50", "b5179e", "ff3fd0", "d63af9", "c2185b"]},
 	{"id": "sombra", "zona": "sombra", "size": 26.0,
 		"colors": ["b06cff", "41c9ff", "ff79d1", "2fe0c0", "ffd23f", "8f7bff", "ff9e5e", "00c2d1"]},
@@ -89,6 +96,15 @@ const TOOLS := [
 ## % de completado en los objetivos").
 const GUIA := [0, 7, 1, 2, 3, 4]
 const GUIA_PARTE := {"tiza": 0.45}
+## La demostración (makeup_demo.gd; Ezequiel, 16/12/2026): al empezar cada objetivo de la guía, el cursor con el
+## producto se frota solo por la zona que toca, hasta que quien juega empieza; y vuelve a mostrarse cuando pasan
+## DEMO_ESPERA segundos sin que nadie toque nada ("si pasan 3 segundos sin actividad, que otra vez muestre lo que
+## tiene que hacer o donde"). Con algo ya pintado, pasa por lo que falta.
+const DEMO_ESPERA := 3.0        ## s sin actividad para que vuelva a mostrarse
+const DEMO_AL_EMPEZAR := 1.0    ## s desde que empieza un objetivo hasta la primera demostración (la cámara llega antes)
+const DEMO_GIRO := 25.0         ## grados: girada más que esto, antes de mostrarla Tiny vuelve a mirar de frente
+const DEMO_ANCHO := 26          ## celdas: lo más largo de una pasada (el pelo se muestra de a un pedazo)
+const DEMO_ALTO := 12
 const TOOL_COLORS := [UI.PINK, UI.VIOLET, UI.TURQ, UI.LILAC, UI.PINK, UI.YELLOW, UI.TURQ, UI.VIOLET, UI.YELLOW, UI.LILAC]
 
 var data: Dictionary
@@ -125,6 +141,8 @@ var glitter_n := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # brillitos puestos
 var desafio: MakeupDesafio              ## los desafíos con tiempo (makeup_desafio.gd): apagados desde la guía, quedan para las pruebas
 var elegir: MakeupElegir                ## el cartel de entrada: cuál Tiny, ya vestida, se maquilla (makeup_elegir.gd)
 var avance: MakeupAvance                ## el avance del objetivo que toca, arriba al medio (makeup_avance.gd)
+var demo: MakeupDemo                    ## la demostración: el cursor que se frota solo por la zona que toca (makeup_demo.gd)
+var _quieto := 0.0                      # segundos que pasaron sin que nadie toque nada
 var paso := -1                          ## qué objetivo de GUIA toca (-1: sin guía, todo libre)
 var _pasando := false                   # un objetivo recién cumplido: en un momento pasa al que sigue
 var top_bar := TOP_BAR                  ## alto de lo que hay arriba (con un desafío, además el pedido y el tiempo)
@@ -354,6 +372,12 @@ func _apply_test_args() -> void:
 		_abrir_elegir()
 		if look == "" and not elegir.ofrecidas.is_empty():  # (como al entrar de verdad: ya vestida con la primera)
 			_set_look(String(elegir.ofrecidas[0]), true)
+	# --demo: la demostración del producto que está en la mano, ya (en las capturas no sale sola); --demo=<segundos>:
+	# clavada en ese instante de su ciclo
+	if Game.args.has("demo"):
+		_quieto = DEMO_ESPERA
+		if String(Game.args["demo"]) != "":
+			demo.fijo = float(Game.args["demo"])
 
 
 # --- Tiny en 3D ---------------------------------------------------------------
@@ -617,6 +641,7 @@ func _process(delta: float) -> void:
 	tiny_root.position = pivot - Basis.from_euler(rot) * pivot + Vector3(0, 0.003 * _sway * sin(_t * 1.4) + _hop, 0)
 	_ropa_fit = move_toward(_ropa_fit, 1.0 if tab_name == "ropa" and _zoom == 0 else 0.0, delta * 2.5)
 	_apply_camera()
+	_demo_tick(delta)
 	# La boca sigue el volumen de la voz (abre rápido, cierra un poco más lento).
 	var target := clampf((Sfx.voice_level() - 0.03) * 4.0, 0.0, 1.0)
 	if Game.args.has("talk"):
@@ -653,6 +678,27 @@ func _face_point(pos: Vector2) -> Variant:
 	var v: Dictionary = data.vistas
 	return Vector2((float(v.frente.eje) + local.x) / float(v.frente.ancho),
 		(float(data.alto) - local.y) / float(data.alto)) * Vector2(PAINT)
+
+
+## Un punto de las texturas de pintura (la vista de frente de la ficha, a la mitad) -> el punto de la superficie de
+## Tiny que le toca, en el espacio de su malla (un poco por delante), o null si ahí no hay Tiny.
+func _en_tiny(paint: Vector2) -> Variant:
+	var z: Variant = _surface_z(paint * 2.0)
+	if z == null:
+		return null
+	return Vector3(paint.x * 2.0 - float(data.vistas.frente.eje), float(data.alto) - paint.y * 2.0, float(z) + 3.0)
+
+
+## Un punto de Tiny (en el espacio de su malla) -> dónde se ve en la pantalla (px de diseño, de esta pantalla).
+func _a_pantalla(local: Vector3) -> Vector2:
+	var en := camera.unproject_position(tiny_mesh.to_global(local))
+	return view_rect.position + en * view_rect.size / Vector2(view.size)
+
+
+## Un punto de las texturas de pintura -> dónde se ve en la pantalla (si ahí no hay Tiny, el medio de la vista).
+func _en_pantalla(paint: Vector2) -> Vector2:
+	var local: Variant = _en_tiny(paint)
+	return view_rect.size / 2.0 if local == null else _a_pantalla(local)
 
 
 ## Profundidad (z local, px de la ficha) de la superficie de Tiny que se ve de frente en ese punto de
@@ -1335,6 +1381,7 @@ func _drag_start(pos: Vector2) -> void:
 			_tickle()
 		return
 	_painting = true
+	_actividad()
 	_last = Vector2.INF
 	var t: Dictionary = TOOLS[tool]
 	match t.id:
@@ -1354,7 +1401,7 @@ func _drag_to(pos: Vector2) -> void:
 	if t.id == "accesorios":
 		return
 	if t.id != "stickers":
-		cursor.show_tool(t.id, tool_color)
+		cursor.show_tool(t.id, _color_cursor())
 	cursor.place(pos)
 	if t.id == "stickers":
 		cursor.visible = not _behind_tray(pos)  # (sobre la bandeja no se pega: que no parezca que sí)
@@ -1411,7 +1458,8 @@ func _stroke(p: Vector2, screen_pos: Vector2) -> void:
 	var t: Dictionary = TOOLS[tool]
 	var k := _zoom_scale()
 	_last_screen = screen_pos
-	cursor.show_tool(t.id, tool_color)
+	_actividad()
+	cursor.show_tool(t.id, _color_cursor())
 	sparkles.position = screen_pos
 	sparkles.emitting = true
 	var size: float = t.size * k
@@ -1442,7 +1490,10 @@ func _stroke(p: Vector2, screen_pos: Vector2) -> void:
 				deco_erase.add({"kind": "soft", "p": q, "r": size, "color": Color.WHITE})
 				_unpaint(q, size)
 		_:  # productos con zona: cada trazo con el color elegido ahora, solo adentro de su zona
+			var iman := float(t.get("iman", 0.0)) * k
 			for q in pts:
+				if iman > 0.0:
+					q = _hacia_zona(t.zona, q, iman)
 				zone_paint[t.zona].add({"kind": "soft", "p": q, "r": size, "color": Color(tool_color, 0.9)})
 				_mark(t.zona, q, size)
 			if t.zona == "delineador":
@@ -1451,6 +1502,29 @@ func _stroke(p: Vector2, screen_pos: Vector2) -> void:
 	if _swish <= 0.0:
 		Sfx.play("pincel")
 		_swish = 0.14
+
+
+## El imán de una zona chica: un punto que cae afuera de la zona pero cerca se corre hacia su celda más cercana,
+## hasta `hasta` px (de las texturas de pintura). Adentro de la zona no cambia nada.
+func _hacia_zona(zona: String, q: Vector2, hasta: float) -> Vector2:
+	var w := PAINT.x / CELL
+	var h := PAINT.y / CELL
+	var cells: PackedByteArray = zone_cells[zona]
+	var c := Vector2i(int(q.x / CELL), int(q.y / CELL))
+	if c.x >= 0 and c.x < w and c.y >= 0 and c.y < h and cells[c.y * w + c.x] == 1:
+		return q
+	var alcance := int(ceil(hasta / CELL)) + 2
+	var cerca := Vector2.INF
+	var d_cerca := INF
+	for y in range(maxi(0, c.y - alcance), mini(h, c.y + alcance + 1)):
+		for x in range(maxi(0, c.x - alcance), mini(w, c.x + alcance + 1)):
+			if cells[y * w + x] == 1:
+				var centro := Vector2(x + 0.5, y + 0.5) * CELL
+				var d := centro.distance_squared_to(q)
+				if d < d_cerca:
+					d_cerca = d
+					cerca = centro
+	return q if cerca == Vector2.INF else q.move_toward(cerca, hasta)
 
 
 func _mark(zona: String, q: Vector2, size: float) -> void:
@@ -1462,11 +1536,11 @@ func _mark(zona: String, q: Vector2, size: float) -> void:
 	var cn: PackedInt32Array = color_n[zona]
 	var k := color_idx + 1
 	var rr := size * 0.42 / CELL
-	var c := q / CELL
+	var c := q / CELL  # (cada celda cuenta por su centro)
 	for y in range(maxi(0, int(c.y - rr)), mini(h, int(c.y + rr) + 1)):
 		for x in range(maxi(0, int(c.x - rr)), mini(w, int(c.x + rr) + 1)):
 			var i := y * w + x
-			if cells[i] == 1 and Vector2(x - c.x, y - c.y).length() <= rr:
+			if cells[i] == 1 and Vector2(x + 0.5 - c.x, y + 0.5 - c.y).length() <= rr:
 				if pt[i] == 0:
 					pt[i] = 1
 					painted_n[zona] += 1
@@ -1506,7 +1580,7 @@ func _unpaint(q: Vector2, size: float) -> void:
 		for y in range(maxi(0, int(c.y - rr)), mini(h, int(c.y + rr) + 1)):
 			for x in range(maxi(0, int(c.x - rr)), mini(w, int(c.x + rr) + 1)):
 				var i := y * w + x
-				if pt[i] == 1 and Vector2(x - c.x, y - c.y).length() <= rr:
+				if pt[i] == 1 and Vector2(x + 0.5 - c.x, y + 0.5 - c.y).length() <= rr:
 					pt[i] = 0
 					painted_n[zona] -= 1
 					cn[cc[i]] -= 1
@@ -1648,6 +1722,10 @@ func _celebrate() -> void:
 # --- Bandeja de herramientas ---------------------------------------------------
 
 func _build_ui() -> void:
+	# La demostración va debajo de todo lo demás (la barra, el avance, la bandeja, los carteles): solo sobre Tiny.
+	demo = MakeupDemo.new()
+	demo.a_pantalla = _a_pantalla
+	add_child(demo)
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	bar.offset_left = 40
@@ -1760,6 +1838,7 @@ func _empezar_guia(desde := 0, zoom_en := 0.0) -> void:
 		tray._on_tab("maquillaje")
 	_select_tool(GUIA[paso])
 	tray.fold(false)
+	_demo_pronto(zoom_en)
 	if zoom_en > 0.0:
 		var este := paso
 		get_tree().create_timer(zoom_en).timeout.connect(func() -> void:
@@ -1838,6 +1917,7 @@ func _objetivo_cumplido(zona: String) -> void:
 	if paso < GUIA.size():
 		_select_tool(GUIA[paso])
 		tray.fold(false)
+		_demo_pronto()
 		# (la cámara: se aleja sola al llegar al pelo y vuelve a la cara al salir de él; entre los demás, como la
 		# haya dejado quien juega)
 		if TOOLS[GUIA[paso]].id == "pelo" or TOOLS[GUIA[este]].id == "pelo":
@@ -1850,6 +1930,258 @@ func _objetivo_cumplido(zona: String) -> void:
 		_select_tool(5)
 		tray.fold(false)
 		_zoom_to(ZOOM_NORMAL)
+
+
+# --- La demostración ----------------------------------------------------------------------------------------------
+
+## Alguien tocó algo: la demostración se va y la cuenta de "nadie toca nada" empieza de nuevo.
+func _actividad() -> void:
+	_quieto = 0.0
+	if demo != null and demo.activa:
+		demo.ocultar()
+
+
+func _input(event: InputEvent) -> void:
+	if (event is InputEventScreenTouch and event.pressed) or event is InputEventScreenDrag \
+			or (event is InputEventMouseButton and event.pressed):
+		_actividad()
+
+
+## Empieza un objetivo: la demostración sale enseguida (DEMO_AL_EMPEZAR; `despues`: segundos de más).
+func _demo_pronto(despues := 0.0) -> void:
+	_quieto = DEMO_ESPERA - DEMO_AL_EMPEZAR - despues
+	if demo != null and demo.activa:
+		demo.ocultar()
+
+
+## El color que muestra el cursor (la goma no tiene).
+func _color_cursor() -> Color:
+	return tool_color if TOOLS[tool].has("colors") else Color(0, 0, 0, 0)
+
+
+## La zona que habría que mostrar cómo se pinta, o "": la del objetivo que toca en la guía, mientras no esté hecha y no
+## haya un cartel abierto. (Con todo libre no hay demostración; en las capturas de prueba, solo con --demo.)
+func _demo_zona() -> String:
+	if tray == null or tab_name != "maquillaje" or _painting:
+		return ""
+	var pedida := Game.args.has("demo")
+	if Game.args.has("shot") and not pedida:
+		return ""
+	if elegir != null and elegir.visible:
+		return ""
+	if desafio != null and (desafio.nivel >= 0 or (desafio.modos != null and desafio.modos.visible)):
+		return ""
+	if not pedida and (paso < 0 or paso >= GUIA.size() or _pasando or tool != GUIA[paso]):
+		return ""
+	var zona := String(TOOLS[tool].get("zona", ""))
+	if zona == "" or not done.has(zona) or done[zona]:
+		return ""
+	return zona
+
+
+## En cada cuadro: lleva la cuenta de cuánto hace que nadie toca nada y muestra o saca la demostración.
+func _demo_tick(delta: float) -> void:
+	if demo == null:
+		return
+	if _painting or (tray != null and tray.turn_dir() != 0.0):
+		_quieto = 0.0
+	else:
+		_quieto += delta
+	var zona := _demo_zona()
+	if zona == "" or _quieto < DEMO_ESPERA:
+		if demo.activa:
+			demo.ocultar()
+		return
+	if demo.activa and demo.zona == zona:
+		return
+	# Antes de mostrarla: Tiny de frente (el recorrido está en la vista de frente) y, para el pelo, sin la cara de
+	# cerca (no se vería); y con la cámara ya quieta.
+	var giro := wrapf(_turn, -180.0, 180.0)
+	if absf(giro) > DEMO_GIRO:
+		if _turn_tw == null or not _turn_tw.is_valid() or not _turn_tw.is_running():
+			_turn_target = _turn - giro
+			_turn_tw = create_tween()
+			_turn_tw.tween_property(self, "_turn", _turn_target, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+	if zona == "tiza" and _zoom == ZOOMS.size() - 1 and not Game.args.has("shot"):
+		_zoom_to(ZOOM_NORMAL)
+		return
+	if absf(_cam_size - float(ZOOMS[_zoom])) > 0.004:
+		return
+	var partes := _demo_partes(zona)
+	if partes.is_empty():
+		_quieto = 0.0  # (no hay por dónde pasar: se prueba de nuevo en un rato)
+		return
+	var t: Dictionary = TOOLS[tool]
+	demo.mostrar(zona, "maq_" + String(t.id), tool_color, _paint_to_screen(float(t.size) * _zoom_scale()), partes)
+	if OS.is_debug_build():
+		var cuantas := 0
+		for parte: Array in partes:
+			cuantas += parte.size()
+		print("demo: ", zona, " · partes ", partes.size(), " · pasadas ", cuantas, " · empieza en ",
+			_a_pantalla((partes[0][0] as PackedVector3Array)[0]).round(), " · falta pintar ",
+			int(round(100.0 - 100.0 * painted_n[zona] / zone_total[zona])), " %")
+
+
+## Por dónde se frota en la demostración de una zona: sus partes (una, o dos: los dos ojos, las dos mejillas), cada
+## una con sus pasadas de ida y vuelta, en puntos de la superficie de Tiny. Pasa por lo que todavía falta pintar: al
+## principio es la zona entera; con algo ya pintado, muestra dónde falta. Una zona grande (el pelo) se muestra de a un
+## pedazo de cada lado de la cara, donde más falte.
+func _demo_partes(zona: String) -> Array:
+	var w := PAINT.x / CELL
+	var h := PAINT.y / CELL
+	var cells: PackedByteArray = zone_cells[zona]
+	var pt: PackedByteArray = painted[zona]
+	var falta := PackedByteArray()
+	falta.resize(w * h)
+	var caja := Rect2i()
+	for i in w * h:
+		if cells[i] == 1 and pt[i] == 0:
+			falta[i] = 1
+			var en := Rect2i(i % w, i / w, 1, 1)
+			caja = en if caja.size.x == 0 else caja.merge(en)
+	if caja.size.x == 0:
+		return []
+	var grupos: Array = []
+	if caja.size.x > DEMO_ANCHO + 8 or caja.size.y > DEMO_ALTO + 8:
+		var eje := clampi(int(float(data.vistas.frente.eje) / 2.0 / CELL), 1, w - 1)
+		var desde := maxi(0, int(float(rostro.centro_ojos[0][1]) / 2.0 / CELL) - DEMO_ALTO)  # (no la coronilla: ahí arriba está la barra)
+		var ventanas: Array = []
+		for lado in 2:
+			var v := _demo_ventana(falta, w, h, 0 if lado == 0 else eje, eje if lado == 0 else w, desde)
+			if int(v[1]) < 6:
+				v = _demo_ventana(falta, w, h, 0 if lado == 0 else eje, eje if lado == 0 else w, 0)
+			ventanas.append(v)
+		var mas := maxi(int(ventanas[0][1]), int(ventanas[1][1]))
+		for v: Array in ventanas:
+			if int(v[1]) >= maxi(3, int(mas * 0.4)):
+				var dentro := _demo_grupos(falta, w, v[0])
+				if not dentro.is_empty():
+					grupos.append(dentro[0])
+	else:
+		var todos := _demo_grupos(falta, w, caja)
+		for g: Array in todos:
+			if grupos.size() < 2 and g.size() >= maxi(2, int((todos[0] as Array).size() * 0.25)):
+				grupos.append(g)
+		if grupos.is_empty():
+			grupos.append(todos[0])
+	grupos.sort_custom(func(a: Array, b: Array) -> bool: return _demo_medio_x(a) < _demo_medio_x(b))
+	var partes: Array = []
+	for g: Array in grupos:
+		var pasadas: Array = []
+		for linea: PackedVector2Array in _demo_pasadas(g, 2 if grupos.size() > 1 else 4):
+			var en_tiny := PackedVector3Array()
+			for q in linea:
+				var local: Variant = _en_tiny(q)
+				if local != null:
+					en_tiny.append(local)
+			if en_tiny.size() >= 2:
+				pasadas.append(en_tiny)
+		if not pasadas.is_empty():
+			partes.append(pasadas)
+	return partes
+
+
+func _demo_medio_x(celdas: Array) -> float:
+	var suma := 0.0
+	for c: Vector2i in celdas:
+		suma += c.x
+	return suma / maxf(celdas.size(), 1.0)
+
+
+## Los grupos de celdas pegadas entre sí (también en diagonal) de una máscara, adentro de un rectángulo: del más
+## grande al más chico. Cada grupo, sus celdas (Vector2i).
+func _demo_grupos(mask: PackedByteArray, w: int, r: Rect2i) -> Array:
+	var visto := {}
+	var grupos: Array = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if mask[y * w + x] == 0 or visto.has(Vector2i(x, y)):
+				continue
+			var grupo: Array = []
+			var cola: Array[Vector2i] = [Vector2i(x, y)]
+			visto[Vector2i(x, y)] = true
+			while not cola.is_empty():
+				var c: Vector2i = cola.pop_back()
+				grupo.append(c)
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						var v := Vector2i(c.x + dx, c.y + dy)
+						if r.has_point(v) and mask[v.y * w + v.x] == 1 and not visto.has(v):
+							visto[v] = true
+							cola.append(v)
+			grupos.append(grupo)
+	grupos.sort_custom(func(a: Array, b: Array) -> bool: return a.size() > b.size())
+	return grupos
+
+
+## El rectángulo de DEMO_ANCHO x DEMO_ALTO celdas con más celdas de la máscara, entre las columnas xa y xb y de la
+## fila `desde` para abajo: [rectángulo, cuántas].
+func _demo_ventana(mask: PackedByteArray, w: int, h: int, xa: int, xb: int, desde: int) -> Array:
+	# cuántas hay arriba y a la izquierda de cada celda (así contar un rectángulo son cuatro sumas)
+	var acum := PackedInt32Array()
+	acum.resize((w + 1) * (h + 1))
+	for y in h:
+		var fila := 0
+		for x in w:
+			fila += mask[y * w + x]
+			acum[(y + 1) * (w + 1) + x + 1] = acum[y * (w + 1) + x + 1] + fila
+	var mejor := Rect2i()
+	var mejor_n := 0
+	var ancho := mini(DEMO_ANCHO, xb - xa)
+	var alto := mini(DEMO_ALTO, h - desde)
+	for y in range(desde, h - alto + 1, 2):
+		for x in range(xa, xb - ancho + 1, 2):
+			var cuantas := acum[(y + alto) * (w + 1) + x + ancho] - acum[y * (w + 1) + x + ancho] \
+				- acum[(y + alto) * (w + 1) + x] + acum[y * (w + 1) + x]
+			if cuantas > mejor_n:
+				mejor_n = cuantas
+				mejor = Rect2i(x, y, ancho, alto)
+	return [mejor, mejor_n]
+
+
+## Las pasadas por un grupo de celdas (px de las texturas de pintura): de punta a punta siguiendo su forma, ida y
+## vuelta; si es alto, una pasada por arriba y otra por abajo (los labios); si es una línea (el delineador), por ella.
+func _demo_pasadas(celdas: Array, cuantas: int) -> Array:
+	var arriba := {}
+	var abajo := {}
+	for c: Vector2i in celdas:
+		arriba[c.x] = mini(int(arriba.get(c.x, c.y)), c.y)
+		abajo[c.x] = maxi(int(abajo.get(c.x, c.y)), c.y)
+	var xs: Array = arriba.keys()
+	xs.sort()
+	if xs.size() > DEMO_ANCHO:  # (un grupo muy largo: el tramo del medio)
+		xs = xs.slice((xs.size() - DEMO_ANCHO) / 2, (xs.size() - DEMO_ANCHO) / 2 + DEMO_ANCHO)
+	var gruesos: Array = []
+	for x: int in xs:
+		gruesos.append(int(abajo[x]) - int(arriba[x]) + 1)
+	gruesos.sort()
+	var grueso: int = gruesos[gruesos.size() / 2]
+	var partes: Array = [0.5, 0.5, 0.5] if grueso <= 2 else [0.3, 0.72, 0.3, 0.72]
+	var pasadas: Array = []
+	for k in mini(cuantas, partes.size()):
+		var linea := PackedVector2Array()
+		if xs.size() < 4:  # una manchita: se frota ahí, cortito
+			var c := Vector2(float(xs[xs.size() / 2]) + 0.5,
+				(int(arriba[xs[xs.size() / 2]]) + int(abajo[xs[xs.size() / 2]])) / 2.0 + 0.5)
+			linea.append((c + Vector2(-1.6, 0)) * CELL)
+			linea.append((c + Vector2(1.6, 0)) * CELL)
+		else:
+			var borde := 1 if xs.size() >= 7 else 0
+			var n := clampi(xs.size() - 2 * borde, 2, 7)
+			for j in n:
+				var i := borde + int(round(float(j) * (xs.size() - 1 - 2 * borde) / (n - 1)))
+				# (la altura, emparejada con las columnas de al lado: una línea, no un serrucho)
+				var y := 0.0
+				var peso := 0.0
+				for v in range(maxi(0, i - 1), mini(xs.size(), i + 2)):
+					y += float(arriba[xs[v]]) + float(partes[k]) * (float(abajo[xs[v]]) - float(arriba[xs[v]]))
+					peso += 1.0
+				linea.append(Vector2(float(xs[i]) + 0.5, y / peso + 0.5) * CELL)
+		if k % 2 == 1:
+			linea.reverse()
+		pasadas.append(linea)
+	return pasadas
 
 
 ## Se eligió cómo jugar: Libre (n = MakeupDesafio.LIBRE) o un desafío (0 a 3). Tiny arranca sin nada puesto, y con un
@@ -2017,6 +2349,109 @@ func _autoplay(mode: int) -> void:
 						_stroke(q, view_rect.size / 2.0)
 			await get_tree().create_timer(0.3).timeout
 		print("labios: ", snappedf(float(painted_n["labios"]) / zone_total["labios"], 0.01), " completo: ", done["labios"])
+		return
+	if mode == 12 or mode == 13:  # 12: una pasada por arriba de los labios y la demostración (--demo), que tiene que ir
+		# por lo que falta; 13: el dedo apoyado en los labios, sin soltar: se ve el cursor que sigue al dedo
+		await get_tree().create_timer(0.8).timeout
+		var boca := _en_pantalla(Vector2(rostro.centro_boca[0], rostro.centro_boca[1]) / 2.0)
+		_select_tool(GUIA[paso] if paso >= 0 and paso < GUIA.size() else 0)
+		_drag_start(boca + Vector2(-130, -30))
+		for dx in range(-130, (20 if mode == 13 else 131), 8):
+			_drag_to(boca + Vector2(dx, -30 if mode == 12 else 0))
+		if mode == 12:
+			_drag_end(boca + Vector2(130, -30))
+			_quieto = DEMO_ESPERA
+		print("labios pintados: ", int(round(100.0 * painted_n["labios"] / zone_total["labios"])), " % · completa ", done["labios"])
+		return
+	if mode == 11:  # la demostración en la guía de verdad (--tiny=<conjunto>, sin captura): sale sola al empezar, se va
+		# cuando se toca la pantalla, vuelve a los 3 s sin que nadie toque nada, y sale otra vez en el objetivo que sigue
+		var to_window := get_viewport().get_final_transform()
+		for vuelta in 2:
+			var espera := 0.0
+			while not demo.activa and espera < 8.0:
+				await get_tree().create_timer(0.1).timeout
+				espera += 0.1
+			print("demo (", TOOLS[tool].id, "): a la vista ", demo.activa, " a los ", snappedf(espera, 0.1), " s de esperarla · zona ", demo.zona,
+				" · zoom ", _zoom)
+			await get_tree().create_timer(1.0).timeout
+			var en := _en_pantalla(Vector2(rostro.centro_boca[0], rostro.centro_boca[1]) / 2.0 + Vector2(0, 60))  # (el mentón: no pinta nada)
+			await _send_touch(to_window * en, true)
+			await _send_touch(to_window * en, false)
+			await get_tree().create_timer(0.4).timeout
+			print("  después de un toque: a la vista ", demo.activa, " (visible ", demo.visible, ")")
+			await get_tree().create_timer(2.2).timeout
+			print("  a los 2,6 s del toque: a la vista ", demo.activa)
+			await get_tree().create_timer(0.9).timeout
+			print("  a los 3,5 s del toque: a la vista ", demo.activa, " · zona ", demo.zona)
+			if vuelta == 0:  # se pintan los labios con toques de verdad: pasa al pelo (la cámara se aleja)
+				var boca := _en_pantalla(Vector2(rostro.centro_boca[0], rostro.centro_boca[1]) / 2.0)
+				for dy in [-14, 14]:
+					await _send_touch(to_window * (boca + Vector2(-130, dy)), true)
+					for dx in range(-130, 131, 10):
+						await _send_drag(to_window * (boca + Vector2(dx, dy)))
+					await _send_touch(to_window * (boca + Vector2(130, dy)), false)
+				print("  labios pintados con dos pasadas del dedo: ", int(round(100.0 * painted_n["labios"] / zone_total["labios"])),
+					" % · completa ", done["labios"], " · demo a la vista ", demo.activa)
+				await get_tree().create_timer(1.3).timeout
+				print("  objetivo que toca ahora: ", TOOLS[GUIA[paso]].id if paso < GUIA.size() else "ninguno")
+		return
+	if mode == 10:  # cuánto perdona el área de cada zona de la cara: una pasada de lado a lado a cada altura, y qué
+		# parte pinta (de los labios; de las demás, de su mitad izquierda: un ojo, una mejilla). Sin la guía: --zoom=2.
+		await get_tree().create_timer(1.2).timeout
+		var w := PAINT.x / CELL
+		var eje_c := float(data.vistas.frente.eje) / 2.0 / CELL
+		print("área de cada zona · zoom ", _zoom, " · una celda = ", snappedf(_paint_to_screen(float(CELL)), 0.1), " px de diseño")
+		for i in [0, 1, 2, 3, 4]:
+			var t: Dictionary = TOOLS[i]
+			var zona := String(t.zona)
+			var cells: PackedByteArray = zone_cells[zona]
+			var parte: Array[int] = []
+			var medio := Vector2.ZERO
+			var arriba := 100000
+			var abajo := 0
+			for ci in cells.size():
+				if cells[ci] == 1 and (zona == "labios" or float(ci % w) < eje_c):
+					parte.append(ci)
+					medio += Vector2(ci % w + 0.5, ci / w + 0.5) * CELL
+					arriba = mini(arriba, ci / w)
+					abajo = maxi(abajo, ci / w)
+			medio /= float(parte.size())
+			var centro := _en_pantalla(medio)
+			print(zona, ": ", parte.size(), " celdas en ", abajo - arriba + 1, " filas · pincel ",
+				snappedf(_paint_to_screen(float(t.size) * _zoom_scale()), 0.1), " px · se termina sola con ", ZONES[zona][3],
+				" · una pasada a tantos px del medio pinta:")
+			_select_tool(i)
+			var linea := ""
+			for dy in range(-96, 97, 12):
+				_clear_all(true)
+				await get_tree().process_frame
+				_drag_start(centro + Vector2(-130, dy))
+				for dx in range(-130, 131, 6):
+					_drag_to(centro + Vector2(dx, dy))
+				_drag_end(centro + Vector2(130, dy))
+				var n := 0
+				for ci in parte:
+					n += (painted[zona] as PackedByteArray)[ci]
+				linea += "%d:%d%%  " % [dy, int(round(100.0 * n / parte.size()))]
+			print("   ", linea)
+		# y dónde un toque no llega a Tiny o cae de canto (ahí el trazo se corta), alrededor de la boca
+		var boca := _en_pantalla(Vector2(rostro.centro_boca[0], rostro.centro_boca[1]) / 2.0)
+		var filas := PackedStringArray()
+		for y in range(-66, 67, 12):
+			var fila := ""
+			for x in range(-150, 151, 12):
+				var p: Variant = _face_point(boca + Vector2(x, y))
+				if p == null:
+					fila += " "
+				elif _hit_front < FRONT_MIN:
+					fila += "x"
+				else:
+					var ci := int(p.y / CELL) * w + int(p.x / CELL)
+					fila += "#" if _in_paint(p) and (zone_cells["labios"] as PackedByteArray)[ci] == 1 else "."
+			filas.append(fila)
+		print("toques alrededor de la boca (# labio, . piel, x de canto, espacio: no toca a Tiny):\n  ", "\n  ".join(filas))
+		_clear_all(true)
+		_select_tool(0)
 		return
 	if mode == 9:  # la guía sola (--tiny=<conjunto>): pinta cada objetivo cuando le toca, hasta terminarla
 		await get_tree().create_timer(1.6).timeout
@@ -2376,6 +2811,9 @@ class ToolCursor extends Control:
 	func _draw() -> void:
 		if sticker != "":
 			Doodles.draw(self, sticker, size / 2.0, radius)
+			return
+		if UI.pieza("maq_" + id) != null:  # la burbuja blanca con el producto a color, como en la bandeja
+			MakeupDemo.burbuja(self, "maq_" + id, Vector2(95, 85), 62.0, tint)
 			return
 		draw_set_transform(Vector2(95, 85), -0.35, Vector2.ONE)
 		draw_circle(Vector2.ZERO, 62, Color(1, 1, 1, 0.55), true, -1.0, true)

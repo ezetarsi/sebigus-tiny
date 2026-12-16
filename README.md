@@ -9,7 +9,7 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 - **Motor:** Godot 4.7 (GDScript), renderer Mobile con respaldo OpenGL ES 3 para celulares viejos.
 - **Pantalla:** vertical, diseñada en 1080×1920 y adaptada a pantallas más altas (20:9).
 - **Plataforma:** Android primero (arm64 y armv7, paquete `ar.com.sebigus.tiny`, sin permisos). iOS viene después.
-- **Versión:** 0.25.1, de prueba. Todavía no está publicada en Google Play.
+- **Versión:** 0.26.0, de prueba. Todavía no está publicada en Google Play.
 
 ## Los juegos
 
@@ -72,6 +72,12 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 
 - Al entrar se elige una de tres Tiny ya vestidas, que van rotando.
 - El maquillaje es guiado: seis pasos en orden (labial, pelo, sombra, delineador, máscara y rubor). En la bandeja solo se puede tocar el producto que toca; los demás quedan en gris. El color es libre, y un aro arriba muestra cuánto falta de cada paso.
+- Al empezar cada paso, el producto se frota solo sobre la zona que toca para mostrar cómo se hace. Se va apenas alguien toca la pantalla y vuelve si pasan tres segundos sin que nadie toque nada; con algo ya pintado, pasa por lo que falta.
+
+<p align="center">
+  <img src="docs/readme/maquillaje_demo.gif" width="270" alt="La demostración del labial: el producto se frota solo sobre los labios">
+</p>
+
 - Se pinta con el dedo sobre el modelo. Cada trazo guarda su color y la zona se termina sola cuando está casi completa.
 - Con los seis pasos hechos queda todo libre: brillitos, stickers, accesorios y la goma.
 - Tiny gira 360°, se acerca con la lupa, parpadea y habla: la boca se mueve con la voz.
