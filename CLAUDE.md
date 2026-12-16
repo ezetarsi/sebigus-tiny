@@ -50,7 +50,8 @@ Primero Android; iOS cuando la versión de Android esté aprobada.
   repo tiene `core.autocrlf=false`.
 - Identidad: lila/violeta, rosa chicle y turquesa (`scripts/ui/ui.gd`); fondos de Diseño; lema «Juguemos juntas».
 - Créditos del generador de medios: no gastar sin OK escrito de Ezequiel y antes ver el costo con `get_cost`
-  (plan gratis; quedan 3,9 de 10 el 04/11/2026, después de la voz del maquillaje). El servicio de voz a veces
+  (plan gratis; quedan 3,9 de 10 el 04/11/2026, después de la voz del maquillaje; el 16/12/2026 el plan es
+  Starter y hay 109,46 créditos). El servicio de voz a veces
   rechaza pedidos seguidos (429): de a uno anda.
 - Meshy (modelos 3D por API, https://docs.meshy.ai): la clave está en la variable de entorno de usuario
   `MESHY_API_KEY` (no va al proyecto). Mismo criterio: ver el costo y OK escrito de Ezequiel antes de cada pedido.
@@ -214,6 +215,16 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
   `Sfx.say_soon(id)` espera si ya está hablando. Guion en `VOZ_GUION` de
   `tools/build_assets.py`; originales en `art_source/voz/`. Para cambiar la voz (o usar una grabada) basta con
   reemplazar cada mp3 con el mismo nombre y correr `build_assets.py`.
+- **Dónde se escuchan y se eligen las voces** (16/12/2026, Ezequiel: "Quizás quiero cambiar la voz de Tiny, cuál
+  era la página con todas sus variantes para elegir?" y "Creo que lo hice desde la página, ademas solo veía las de
+  mujer no de hombre"): en la página del generador de medios (Higgsfield), https://higgsfield.ai/audio → "Texto a
+  voz" → el recuadro "Subir multimedia" → pestaña "Voces" → "Filtrar" → Género "Femenina" (también filtra por edad:
+  joven, mediana edad, mayor). Cada voz tiene su botón de reproducir; la lista se ve sin iniciar sesión. Ahí eligió
+  "Annie" el 03/11/2026. Son las mismas 115 voces (70 de mujer, 45 de hombre) que da `list_voices` del conector,
+  en el mismo orden. "Annie" es la `voice_id` `f2801b0f-e345-598e-86f5-8364d886d96b` (`voice_type` "preset") y las
+  frases se pidieron con el modelo `text2speech_v2`, variante `elevenlabs`: 0,15 créditos por frase en noviembre
+  (las 32, unos 4,8). Para cambiarla: él dice el nombre de la que le gusta, se le manda una frase de prueba con esa
+  voz y, con el costo a la vista y su OK, se regeneran las 32 de a una, `build_assets.py`, importar y exportar.
 - **Música:** la canción "Nuestra revolución" (cantada) en el inicio y el menú y su instrumental mientras se juega
   (`assets/audio/musica/menu.mp3`, `juego.mp3`; `Sfx.music_for(pantalla)`, que llama `Game` al cambiar de pantalla).
 - **Efectos:** síntesis propia con `tools/make_audio.py` (15 efectos: los 10 de siempre y, para la Carrera, `moneda`,
