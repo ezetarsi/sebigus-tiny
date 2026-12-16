@@ -1028,13 +1028,15 @@ func _process(delta: float) -> void:
 			var v := view.get_viewport_rid()
 			var ve := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
 			var so := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
-			print("carrera: a los %d m (%s) · se ve: %d dibujos, %d mil triángulos, %d objetos · sombras: %d dibujos, %d mil triángulos" % [
+			print("carrera: a los %d m (%s) · se ve: %d dibujos, %d mil triángulos, %d objetos · sombras: %d dibujos, %d mil triángulos · texturas: %d MB, mallas: %d MB" % [
 				int(dist), mundo.lugar_en(dist),
 				RenderingServer.viewport_get_render_info(v, ve, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
 				RenderingServer.viewport_get_render_info(v, ve, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000,
 				RenderingServer.viewport_get_render_info(v, ve, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
 				RenderingServer.viewport_get_render_info(v, so, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
-				RenderingServer.viewport_get_render_info(v, so, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000])
+				RenderingServer.viewport_get_render_info(v, so, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576])
 	# lo que flota en el aire viene hacia la cámara a la velocidad a la que se corre
 	_aire.initial_velocity_min = maxf(vel, 0.6) * 0.9
 	_aire.initial_velocity_max = maxf(vel, 0.6) * 1.1 + 0.4
