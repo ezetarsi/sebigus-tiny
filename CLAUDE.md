@@ -409,7 +409,7 @@ C:\Android\Sdk\platform-tools\adb.exe install -r build\tiny-debug.apk   # con el
   APK pesa 185 MB). Con el celular enchufado: instalarlo (`adb install -r`) y además dejarle el archivo en su carpeta
   Descargas (`adb push build\Tiny-<versión>.apk /sdcard/Download/`; desde Bash, con `MSYS_NO_PATHCONV=1`), y decirle
   las dos cosas y la ruta en la PC (`build\Tiny-<versión>.apk`). Ahí quedaron `Tiny-0.21.1.apk`, `Tiny-0.23.2.apk`, `Tiny-0.23.3.apk`,
-  `Tiny-0.24.0.apk`, `Tiny-0.24.1.apk` y `Tiny-0.25.1.apk` (no borrarle los viejos: son suyos).
+  `Tiny-0.24.0.apk`, `Tiny-0.24.1.apk`, `Tiny-0.25.1.apk` y `Tiny-0.26.1.apk` (no borrarle los viejos: son suyos).
 - **Medir la entrada al Maquillaje sin tocar el celular** (04/12/2026): `--scene=makeup --via=corazon` en
   `prueba.txt` entra desde el menú con el corazón, como con el dedo, y el registro trae los `[tiempos] corazón: ...`
   y `maquillaje: vestida (<conjunto>)`. Scratchpad `cel0232/e.sh <etiqueta>` (entrada) y `cel0232/f.sh <etiqueta>
@@ -438,7 +438,8 @@ C:\Android\Sdk\platform-tools\adb.exe install -r build\tiny-debug.apk   # con el
   número; el celular caliente, también. Para saber si un cambio costó: instalar la build anterior guardada
   (`adb install -r -d build\tiny-debug-<versión>.apk`: con `-d` deja bajar de versión y conserva los datos),
   medir, reinstalar la nueva y medir de nuevo. **Toda build que toca un shader del Maquillaje se mide así antes
-  de darla por buena.** Scratchpad `cel0120/medir.sh sinropa|conropa <etiqueta> [opciones] [x de la tarjeta]`
+  de darla por buena.** Con corridas del mismo largo: con la cara de cerca los ms suben solos un milisegundo a
+  los 30 s, en cualquier build (ver la build 0.26.1). Scratchpad `cel0120/medir.sh sinropa|conropa <etiqueta> [opciones] [x de la tarjeta]`
   (toques de verdad) y `cel0120/cel.sh` (`piloto <conjunto> <nivel>`, `foto_carrera`, `foto_maq`, `cierra`).
   El Maquillaje en ese celular: las solapas Maquillaje y Ropa en x 136 y 364 (y 2186 con la bandeja de
   maquillaje, y 2088 con la de ropa); las tarjetas de la ropa en y 2523: la de siempre 147, deportiva 360,
@@ -1760,8 +1761,8 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
-- [ ] **Build 0.26.1 (17/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.26.1.apk`, 208,8 MB, código 57; sin instalar:
-      el celular no estaba enchufado): la 0.26.0 con la sombra, el delineador, la máscara y el rubor un poco más
+- [ ] **Build 0.26.1 (17/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.26.1.apk`, 208,8 MB, código 57; en el celular
+      de Ezequiel desde el 17/12/2026): la 0.26.0 con la sombra, el delineador, la máscara y el rubor un poco más
       fáciles de pintar.** A mi pregunta de si agrandaba también esas cuatro zonas, Ezequiel: "Sí, pero levemente,
       que sea fácil".
       - **La vara** (mía, se puede cambiar): imitando las pasadas de la demostración (dos por ojo o por mejilla) con
@@ -1793,9 +1794,30 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       de script. (El chequeo sin ventana deja a veces, al cerrar, "1 resources still in use" o `Parameter "t" is
       null`: es intermitente, tres corridas seguidas dieron limpio, el aviso y limpio, y sale también con el código
       anterior.) CPU: entre 12 y 52 %; la exportación, 46 %. Sin créditos. Ningún shader cambió.
-      **Sin instalar ni medir en el celular.** A mirar ahí, contra la 0.25.1 (`build/Tiny-0.25.1.apk`), lo mismo
-      que quedó anotado en la 0.26.0, y con el dedo: si los ojos quedaron fáciles sin que parezca que se pintan
-      solos.
+      **Instalada y medida en el celular el 17/12/2026** (Ezequiel: "Ya está enchufado"; el celular libre, en la
+      pantalla de inicio; sin mandarle ningún toque; sin errores en el registro; sus tres archivos, iguales byte por
+      byte; el APK quedó también en su carpeta Descargas). Contra la 0.25.1, que era la que tenía, medida minutos
+      antes con las mismas pruebas (scratchpad `cel026/m.sh <etiqueta> "<opciones>" [segundos]`, copia de
+      `cel023/m.sh`; ms por cuadro, 0.25.1 → 0.26.1):
+      - La guía en vivo con LUCY_TEEN, los labios de cerca (`--tiny=lucy`, 26 s; en la 0.26.1, con la demostración
+        a la vista): 24,2 a 24,3 → 24,2 a 24,3 en los primeros tramos (los tres últimos de la 0.26.1, 25,2 a 25,6:
+        ver abajo). De cerca con LUCY_TEEN en modo captura (`--look=lucy --zoom=2 --shot=user://c.png --wait=26`):
+        23,3 → 23,4. El piloto de la guía (`--tiny=color --autoplay=9`, 42 s): los seis objetivos en las dos;
+        pintando de cerca, 26,2 a 26,3 → 26,2 a 26,4; después, 19,6 a 20,4 → 19,4 a 20,7.
+      - **La demostración no cuesta nada que se vea:** en la 0.26.1, la guía en modo captura sin ella y con ella
+        (`--tiny=lucy --shot=user://c.png --wait=48`, y lo mismo con `--demo`): 23,3 y 23,4.
+      - **Con la cara de cerca, los ms por cuadro suben solos con el correr de los segundos, en las dos builds.**
+        En modo captura: 23,3 el primer medio minuto y 24,4 a 24,8 después (lo mismo, y desde el mismo tramo, en la
+        0.25.1 y en la 0.26.1). En vivo, 50 s: la 0.25.1, 23,5, después 24,2 a 24,7 y al final 25,4 a 26,8; la
+        0.26.1, 23,7 a 24,5 y al final 25,1 a 26,4. No se sabe si es el celular (calor) o algo del Maquillaje a
+        los 30 s. La primera corrida corta de la 0.26.1 terminó en 25,2 a 25,6 y pareció una pérdida de un
+        milisegundo: para saberlo hubo que volver a poner la 0.25.1 (`adb install -r -d`), repetir la corrida
+        larga y reinstalar la 0.26.1. **Las dos builds se miden con corridas del mismo largo y se comparan los
+        tramos de la misma antigüedad.**
+      - Las capturas que guarda el juego en el celular con la demostración clavada (labios, delineador y pelo) se
+        ven como en la PC: `docs/maquillaje_demo_celular_0261.jpg`.
+      **Sin probar:** con el dedo (nadie tocó la pantalla): si los ojos quedaron fáciles sin que parezca que se
+      pintan solos, si la demostración se entiende y si molesta que vuelva a los 3 s.
 - [x] **Build 0.26.0 (16/12/2026, guardada en `build/Tiny-0.26.0.apk`, 208,8 MB, código 56; nunca se instaló: la
       incluye la 0.26.1): la 0.25.1 con los labios más fáciles de pintar y la demostración de la guía
       del Maquillaje.** Pedido de Ezequiel de ese día: "Que sea un poco más fácil el área de colorear (el hitbox) los
@@ -1848,8 +1870,8 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       **Sin instalar ni medir en el celular.** A mirar ahí, contra la 0.25.1 (`build/Tiny-0.25.1.apk`): la fluidez
       del Maquillaje con la demostración a la vista (es un dibujo 2D chico; no debería notarse) y, sobre todo, con el
       dedo: si los labios quedaron bien de fáciles, si la demostración se entiende y si molesta que vuelva a los 3 s.
-- [ ] **Build 0.25.1 (15/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.25.1.apk`, 208,8 MB, código 55; en el celular
-      de Ezequiel desde el 16/12/2026): la 0.25.0 con la playa cargando sus modelos solo cuando
+- [ ] **Build 0.25.1 (15/12/2026, guardada en `build/Tiny-0.25.1.apk`, 208,8 MB, código 55; estuvo en el celular
+      de Ezequiel del 16 al 17/12/2026, hasta la 0.26.1): la 0.25.0 con la playa cargando sus modelos solo cuando
       hace falta.** Pedido de Ezequiel: "Y continuá con los modelos" (con 33 créditos no se podía pedir ninguno más:
       se hizo lo que no cuesta).
       - **La playa, a pedido** (lo que faltaba de la 0.25.0): sus 12 modelos ya no se cargan al abrir la Carrera.
