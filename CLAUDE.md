@@ -262,7 +262,7 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
 | `scripts/splash.gd` | Pantalla de inicio: logo con brillo, destellos y barrita de carga mientras precarga el menú. Arranca igual que `assets/brand/boot_splash.png` (imagen de arranque de Godot, modo "cubrir"); si se mueve el logo, cambiar también `SPLASH_LOGO` en `build_assets.py` |
 | `scripts/ui/` | Estilos (`UI`: `ficha()` = ficha de gelatina como las miniaturas del home, `level_tile()` y `level_grid()` = las fichas de los niveles de a dos, `volver()` = el botón de volver de arriba a la izquierda, `pieza()` y `draw_pieza()` = los dibujitos de caramelo), fondo, `Overlay` (cartel: una ficha blanca), `IconButton` (botón redondo con el ícono blanco), `Festejo` (el final del Memotest: Tiny en 3D festejando, el marcador y los tres botones, sin cartel; el del Rompecabezas es `Final`, en `puzzle.gd`: la imagen armada grande con brillitos y después los botones), `Fx` (confeti), dibujos (`Doodles`: hoy solo los usan las herramientas del Maquillaje). `GridIcon` y las muñecas animadas (`DollShowcase`) quedaron sin usar |
 | `addons/tiny_android/` y `tools/tiny_android/` | Lo propio del APK de Android (plugin del editor activado en `project.godot`, `[editor_plugins]`). `tools/tiny_android/src/.../TinyPlayGames.java` es el plugin de Android para las tablas de Play Games: no toca nada de Play Games hasta que el juego llama a `iniciar()`. Se compila sin Gradle con `python tools/tiny_android/build.py` (javac contra `android.jar`, las clases de Godot de `android/build/libs` y las bibliotecas de Google que Gradle ya bajó a `~/.gradle`) → `addons/tiny_android/bin/tiny_android.jar`. `addons/tiny_android/export_plugin.gd` lo mete en el APK (`_get_android_libraries`), pide `play-services-games-v2` 21.0.0, escribe el id del juego (opción del preset `tiny_android/play_games_id`; hoy "0", de relleno) en `android/build/res/values/strings.xml` y pone en el manifiesto: la marca que registra el plugin (`org.godotengine.plugin.v2.TinyPlayGames`), la del id (`com.google.android.gms.games.APP_ID`) y la que saca el `PlayGamesInitProvider` de la biblioteca de Google, que iniciaría Play Games solo al abrir la app. El plugin bajado (`GodotPlayGameServices` v3.4.0) se sacó en la 0.17.1: ver esa build |
-| `tools/ui_kit.py` y `assets/ui/` | Las piezas de la interfaz, dibujadas con PIL con el estilo de los botones del home (no son recortes del diseño): `ficha_<color>.png` y `fichita_<color>.png` (se estiran como 9 partes; si cambian sus medidas hay que cambiar `FICHA_*` y `FICHITA_*` en `ui.gd`), `redondo_<color>.png`, `icono_<id>.png` (blancos, con su sombra), `estrella`, `corazon`, `moneda`, `corona`, `flecha` (y sus vacías) y `nivel_memotest_<n>.png` / `nivel_puzzle_<n>.png` (el dibujo de cada nivel). Colores: rosa, turquesa, violeta, lila, amarillo, verde y blanco. `assets/home/boton_<color>.png` y `panel_<color>.png` (los recortes de antes) ya no se usan. Desde la 0.22.0, además: los íconos blancos de la bandeja del Maquillaje (`iconos_maquillaje`: labial, ojos, rubor, pelo, brillos, vestido, goma, sombra, delineador, mascara, brillitos, stickers, accesorios, ropa y reloj), las pastillas de color en dos piezas para pintarlas de cualquier color en el juego (`pastilla_base`, `pastilla_brillo`) y un séptimo color, coral (`UI.CORAL`). Desde la 0.23.0: los productos del Maquillaje dibujados a color, como caramelos (`maquillajes()`: `maq_<id>.png` y su versión apagada `maq_<id>_gris.png`, de labial, sombra, delineador, mascara, rubor, pelo, brillos, brillitos, stickers y goma; van sobre `redondo_blanco.png`) |
+| `tools/ui_kit.py` y `assets/ui/` | Las piezas de la interfaz, dibujadas con PIL con el estilo de los botones del home (no son recortes del diseño): `ficha_<color>.png` y `fichita_<color>.png` (se estiran como 9 partes; si cambian sus medidas hay que cambiar `FICHA_*` y `FICHITA_*` en `ui.gd`), `redondo_<color>.png`, `icono_<id>.png` (blancos, con su sombra), `estrella`, `corazon`, `moneda`, `corona`, `flecha` (y sus vacías) y `nivel_memotest_<n>.png` / `nivel_puzzle_<n>.png` (el dibujo de cada nivel). Colores: rosa, turquesa, violeta, lila, amarillo, verde y blanco. `assets/home/boton_<color>.png` y `panel_<color>.png` (los recortes de antes) ya no se usan. Desde la 0.22.0, además: los íconos blancos de la bandeja del Maquillaje (`iconos_maquillaje`: labial, ojos, rubor, pelo, brillos, vestido, goma, sombra, delineador, mascara, brillitos, stickers, accesorios, ropa y reloj), las pastillas de color en dos piezas para pintarlas de cualquier color en el juego (`pastilla_base`, `pastilla_brillo`) y un séptimo color, coral (`UI.CORAL`). Desde la 0.26.2 el del pelo es una cabecita rubia con mechas de color (ver esa build). Desde la 0.23.0: los productos del Maquillaje dibujados a color, como caramelos (`maquillajes()`: `maq_<id>.png` y su versión apagada `maq_<id>_gris.png`, de labial, sombra, delineador, mascara, rubor, pelo, brillos, brillitos, stickers y goma; van sobre `redondo_blanco.png`) |
 | `scripts/menu/` | Home animado (`main_menu.gd`): las capas de `assets/home/` se mueven todo el tiempo (logo que flota y brilla, lema en ola, Tiny que respira, corazón que late, miniaturas que flotan con el ícono aparte, engranaje que gira y abre los ajustes: volumen de la música y de los sonidos); shaders `brillo`, `ola` y `fondo_home` |
 | `scripts/memotest/` | Memotest (4 niveles) y la carta: las cartas elegidas (`assets/cards/`), repartidas de una bolsa para que roten; el frente muestra el ícono entero con un halo del color del nivel; el dorso, el diseño de Ezequiel, de un color por nivel (`assets/memotest/dorso_<color>.jpg`) |
 | `scripts/puzzle/` | Rompecabezas: `PuzzleCutter` (corte al azar), `PuzzlePiece`, pantalla y tablero. Las ilustraciones son todas las que haya en `assets/puzzle/` y salen de una bolsa mezclada (`_next_image`, `static var _bag`): no se repite ninguna hasta que salieron todas, aunque se vuelva al menú. **Desde la 0.23.0, después de la dificultad se elige cuál armar** (`pick_panel`, `_elegir_imagen`, `Carta`: una carta por ilustración, de a cuatro, con las miniaturas de `assets/puzzle_mini/`, que arma `build_assets.py --puzzle`; la última carta, un signo de pregunta, arma la que toque de la bolsa); "repetir" y "el que sigue" del final también pasan por ahí. El final (`Final`) muestra los botones al segundo (`ESPERA` 1,1; eran 3,4) |
@@ -409,7 +409,7 @@ C:\Android\Sdk\platform-tools\adb.exe install -r build\tiny-debug.apk   # con el
   APK pesa 185 MB). Con el celular enchufado: instalarlo (`adb install -r`) y además dejarle el archivo en su carpeta
   Descargas (`adb push build\Tiny-<versión>.apk /sdcard/Download/`; desde Bash, con `MSYS_NO_PATHCONV=1`), y decirle
   las dos cosas y la ruta en la PC (`build\Tiny-<versión>.apk`). Ahí quedaron `Tiny-0.21.1.apk`, `Tiny-0.23.2.apk`, `Tiny-0.23.3.apk`,
-  `Tiny-0.24.0.apk`, `Tiny-0.24.1.apk`, `Tiny-0.25.1.apk` y `Tiny-0.26.1.apk` (no borrarle los viejos: son suyos).
+  `Tiny-0.24.0.apk`, `Tiny-0.24.1.apk`, `Tiny-0.25.1.apk`, `Tiny-0.26.1.apk` y `Tiny-0.26.2.apk` (no borrarle los viejos: son suyos).
 - **Medir la entrada al Maquillaje sin tocar el celular** (04/12/2026): `--scene=makeup --via=corazon` en
   `prueba.txt` entra desde el menú con el corazón, como con el dedo, y el registro trae los `[tiempos] corazón: ...`
   y `maquillaje: vestida (<conjunto>)`. Scratchpad `cel0232/e.sh <etiqueta>` (entrada) y `cel0232/f.sh <etiqueta>
@@ -1761,8 +1761,24 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
-- [ ] **Build 0.26.1 (17/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.26.1.apk`, 208,8 MB, código 57; en el celular
-      de Ezequiel desde el 17/12/2026): la 0.26.0 con la sombra, el delineador, la máscara y el rubor un poco más
+- [ ] **Build 0.26.2 (17/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.26.2.apk`, 208,9 MB, código 58; en el celular de Ezequiel desde el 17/12/2026, instalada con WhatsApp adelante, sin tocar la pantalla ni abrir el juego; también en su carpeta Descargas):
+      la 0.26.1 con el ícono del pelo nuevo.** Pedido de Ezequiel: "Mejorá el icono del pelo". Antes y ahora:
+      `docs/maquillaje_icono_pelo.jpg`.
+      - **Qué era:** un mechón ondulado suelto con dos mechas de color. Sin una cabeza al lado no se leía como pelo:
+        parecía una cinta.
+      - **Qué es ahora** (`maquillajes()` en `tools/ui_kit.py`, con dos ayudas nuevas, `curva` y `mecha`): una
+        cabecita con el pelo largo y rubio, como el de Tiny, flequillo abierto, carita (dos ojos, sonrisa, cachetes)
+        y tres mechas de color (rosa, turquesa y violeta). Es la misma pieza en la bandeja, apagada en grises, en
+        el medallón del avance y en el cursor de la demostración.
+      - **Probados y descartados:** una melena sin cara (parecía una herradura) y una colita con moño (parecía un
+        pulpito). Lo que lo hace pelo es la carita: **un ícono de una parte del cuerpo se entiende con algo del
+        cuerpo alrededor.**
+      Probado en la PC (20:9): la guía con los labios (el pelo apagado) y con el pelo (en la bandeja, el medallón y
+      la demostración). Solo cambiaron dos imágenes (`maq_pelo.png` y `maq_pelo_gris.png`); ningún script ni shader
+      del juego. Rehechas las imágenes del README que muestran la bandeja. CPU: entre 16 y 34 %; la exportación,
+      64 %. Sin créditos. **Sin mirar en el celular** (Ezequiel estaba con WhatsApp).
+- [x] **Build 0.26.1 (17/12/2026, guardada en `build/Tiny-0.26.1.apk`, 208,8 MB, código 57; estuvo en el celular
+      de Ezequiel el 17/12/2026, hasta la 0.26.2): la 0.26.0 con la sombra, el delineador, la máscara y el rubor un poco más
       fáciles de pintar.** A mi pregunta de si agrandaba también esas cuatro zonas, Ezequiel: "Sí, pero levemente,
       que sea fácil".
       - **La vara** (mía, se puede cambiar): imitando las pasadas de la demostración (dos por ojo o por mejilla) con
@@ -2835,6 +2851,34 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       del pago puede tardar hasta 5 días. Las cuentas personales nuevas además tienen que hacer una prueba
       cerrada con 12 testers durante 14 días antes de publicar; la página no dice nada de las de organización
       (guías de terceros dicen que no les toca: sin confirmar). Crear la cuenta, pagar y los códigos son de él.
+      **17/12/2026: Ezequiel ya está creando la app en Play Console** (mandó una captura de la pantalla "Crear
+      app" con el nombre "Tiny" puesto y pidió: "ayudame a completar esta info para publicar la app en Play
+      Store"; no dijo si la cuenta es personal o de organización). Lo que le pasé para esa pantalla: nombre del
+      paquete `ar.com.sebigus.tiny` (el del preset; no se cambia nunca más), idioma Español (Latinoamérica), Juego,
+      Gratuita; las declaraciones del final las tilda él. Leído ese día en la ayuda de Google
+      (developer.android.com/developer-verification/guides/google-play-console y
+      support.google.com/googleplay/android-developer/answer/16984799, 16761055 y 16762301):
+      - **Verificación de desarrolladores de Android:** desde el 30/09/2026 todo paquete de Play tiene que estar
+        registrado. Al crear una app nueva, Play registra el nombre de paquete y lo asocia a la cuenta. Si lo usa
+        otro desarrollador, pide elegir otro. "If you have been using the name outside of Google Play, you can
+        still use it on Google Play". El nuestro estuvo instalado en su celular con la firma de prueba: si Play lo
+        da por ya visto, pide demostrar una clave; con menos de 50 instalaciones conocidas sirve cualquier clave,
+        por orden de llegada. La demostración: Play da un texto ("snippet"), va en un archivo
+        `adi-registration.properties` en la carpeta `assets` del APK, se compila un APK de release firmado con esa
+        clave y se sube en la página de verificación. Después se pueden sumar claves (pestaña de nombres de
+        paquete, con el SHA-256). Las páginas no dicen cómo se relaciona esto con la firma de apps de Play (clave
+        de firma y clave de subida): sin confirmar.
+      - **Nivel de API:** las apps nuevas tienen que apuntar a Android 16 (API 36) desde el 31/08/2026; el APK
+        apunta a 36 (`targetSdk=36`).
+      - **Prueba cerrada:** las cuentas personales creadas después del 13/11/2023 tienen que hacer una prueba
+        cerrada con 12 testers durante 14 días antes de pedir producción (página oficial, answer/14151465); que
+        las de organización no, lo dicen guías de terceros (sigue sin confirmar).
+      **Lo que falta para publicar, de mi lado:** exportar un AAB de release (hoy el preset exporta APK de prueba:
+      `gradle_build/export_format`), firmado con una clave de subida propia (crearla necesita su OK, y la
+      contraseña la pone él; guardada fuera del proyecto y con copia), los textos de la ficha, el ícono de 512 px,
+      el gráfico de 1024 x 500 y las capturas. **De él:** aceptar las declaraciones, la política de privacidad
+      publicada en una dirección web, el cuestionario de clasificación de contenido, público objetivo (chicos y
+      grandes), seguridad de los datos, y los testers si la cuenta es personal.
       Quedó en la PC una carpeta vacía mía, `C:\tmp_j` (de una prueba de Java): el control de seguridad de la
       consola no me deja borrarla; la puede borrar Ezequiel.
 - [x] **Build 0.16.0 (30/11/2026, guardada en `build/tiny-debug-0.16.0.apk`, 164,8 MB, código 37; nunca se instaló: el celular estaba

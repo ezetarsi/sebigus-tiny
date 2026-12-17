@@ -578,6 +578,46 @@ def forma(lado, pts, redondeo):
     return redondeada(m, redondeo) if redondeo else m
 
 
+def curva(pts, n=12, cerrada=True):
+    """Una curva suave que pasa por los puntos (Catmull-Rom). Un punto repetido deja una punta."""
+    out = []
+    m = len(pts)
+    for i in range(m if cerrada else m - 1):
+        p0 = pts[(i - 1) % m] if (cerrada or i > 0) else pts[i]
+        p1, p2 = pts[i], pts[(i + 1) % m]
+        p3 = pts[(i + 2) % m] if (cerrada or i + 2 < m) else pts[i + 1]
+        for k in range(n):
+            t = k / n
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
+                                    + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    if not cerrada:
+        out.append(tuple(pts[-1]))
+    return out
+
+
+def mecha(linea, a0, a1, punta=0.4, nace=0.35):
+    """Un mechón a lo largo de una línea (el polígono): nace con ancho a0, llega a a1 y termina en punta. `nace` y
+    `punta`: en qué parte del largo termina de ensancharse y cuánto del final se afina."""
+    def suave(t):
+        t = min(1.0, max(0.0, t))
+        return t * t * (3 - 2 * t)
+
+    pts = curva(linea, cerrada=False)
+    n = len(pts)
+    izq, der = [], []
+    for i, (x, y) in enumerate(pts):
+        t = i / (n - 1)
+        x0, y0 = pts[max(0, i - 1)]
+        x1, y1 = pts[min(n - 1, i + 1)]
+        d = math.hypot(x1 - x0, y1 - y0) or 1.0
+        nx, ny = -(y1 - y0) / d, (x1 - x0) / d
+        w = (a0 + (a1 - a0) * suave(t / nace)) * (1.0 - suave((t - (1.0 - punta)) / punta)) * 0.5
+        izq.append((x + nx * w, y + ny * w))
+        der.append((x - nx * w, y - ny * w))
+    return izq + der[::-1]
+
+
 AMARILLO, NARANJA = hexc("ffd83d"), hexc("f5a01f")
 ROSA, ROSA_OSC = hexc("ff7cc4"), hexc("e8489f")
 VACIO, VACIO_BORDE = hexc("ece0fb"), hexc("cdb8ef")
@@ -868,17 +908,47 @@ def maquillajes():
         (_rect(L, 50, 78, 74, 98, 4), ORO, ORO_B, {"ancho_borde": 2.0}),
     ], giro=28, centro=(62, 96))
     out["rubor"] = over(polvera, brocha)
-    # el pelo: un mechón rubio con dos mechas de color (teñir)
-    def onda(x0, ancho, y0, y1, punta=True):
-        izq = [(x0 + 17 * math.sin((y - 16) / 160 * 2 * math.pi), y) for y in range(y0, y1 + 1, 4)]
-        der = [(x + ancho, y) for x, y in reversed(izq)]
-        fin = [(izq[-1][0] + ancho * 0.5, y1 + ancho * 0.55)] if punta else []
-        return izq + fin + der
-    out["pelo"] = _capas(L, [
-        (forma(L, onda(66, 68, 16, 160), 5.0), hexc("ffe38f"), hexc("e2a440"), {}),
-        (forma(L, onda(77, 14, 22, 150), 3.0), hexc("ff6fb5"), hexc("d93a86"), {"ancho_borde": 1.6}),
-        (forma(L, onda(109, 14, 22, 150), 3.0), hexc("3fd0c8"), hexc("1f9c98"), {"ancho_borde": 1.6}),
+    # el pelo: una cabecita con el pelo largo y rubio (como el de Tiny), flequillo abierto y mechas de color.
+    # (Ezequiel, 17/12/2026: "Mejorá el icono del pelo". Hasta la 0.26.1 era un mechón ondulado suelto con dos mechas:
+    # sin una cabeza al lado parecía una cinta. Probados y descartados: una melena sin cara, que parecía una
+    # herradura, y una colita con moño, que parecía un pulpito. Lo que lo hace pelo es la carita.)
+    RUBIO, RUBIO_B = hexc("ffe38f"), hexc("e2a440")
+    lado_der = [(100, 12), (132, 15), (158, 32), (172, 58), (177, 88), (182, 114), (176, 138), (182, 160), (186, 176),
+                (185, 189), (185, 189), (173, 183), (165, 174), (159, 183), (150, 191), (150, 191), (140, 181),
+                (132, 165), (125, 150)]
+    lado_izq = [(L - x, y) for x, y in lado_der[1:]][::-1]
+    melena = curva(lado_der + [(112, 145), (100, 143), (88, 145)] + lado_izq, 10)
+    mecha_izq = [(44, 52), (31, 86), (34, 118), (29, 150), (38, 180)]
+    pelo = _capas(L, [
+        (forma(L, melena, 3.0), hexc("ffd978"), RUBIO_B, {"ancho_borde": 3.2}),
+        (_elipse(L, 100, 99, 38, 41), hexc("ffe2d2"), hexc("f0a88e"), {"ancho_borde": 2.4, "mate": True}),
+        # el flequillo: dos mechones que bajan por los costados de la cara
+        (forma(L, mecha([(92, 26), (72, 42), (62, 66), (58, 96), (58, 124), (64, 146)], 20, 27, 0.42, 0.25), 2.5),
+         RUBIO, RUBIO_B, {"ancho_borde": 2.6}),
+        (forma(L, mecha([(84, 26), (108, 40), (128, 62), (140, 92), (143, 122), (136, 146)], 24, 33, 0.42, 0.25), 2.5),
+         RUBIO, RUBIO_B, {"ancho_borde": 2.6}),
+        # las mechas de color
+        (forma(L, mecha(mecha_izq, 9, 15), 2.0), hexc("ff6fb5"), hexc("d93a86"), {"ancho_borde": 1.7}),
+        (forma(L, mecha([(L - x, y) for x, y in mecha_izq], 9, 15), 2.0), hexc("3fd0c8"), hexc("1f9c98"),
+         {"ancho_borde": 1.7}),
+        (forma(L, mecha([(92, 30), (112, 44), (128, 64), (138, 92), (140, 118)], 7, 12, 0.45), 2.0), hexc("a070f0"),
+         hexc("7446cc"), {"ancho_borde": 1.6}),
     ])
+    # la carita: ojos con su brillo, sonrisa y cachetes
+    for color, fuerza, borroso, partes in (
+            (NEGRO, 1.0, 0.25, [("elipse", x - 5.4, 100.0, x + 5.4, 114.0) for x in (86, 113)]),
+            (BLANCO, 1.0, 0.2, [("elipse", x - 0.4, 102.2, x + 3.2, 105.8) for x in (86, 113)]),
+            (hexc("e8489f"), 1.0, 0.25, [("arco", 90.5, 113.0, 108.5, 130.0)]),
+            (hexc("ff9ab8"), 0.75, 1.6, [("elipse", x - 7.0, 116.0, x + 7.0, 126.0) for x in (76, 123)])):
+        m = mascara(L, L)
+        d = ImageDraw.Draw(m)
+        for tipo, x0, y0, x1, y1 in partes:
+            if tipo == "arco":
+                d.arc([S(x0), S(y0), S(x1), S(y1)], 25, 155, fill=255, width=S(3.0))
+            else:
+                d.ellipse([S(x0), S(y0), S(x1), S(y1)], fill=255)
+        pelo = over(pelo, solid(color, blur(m, borroso), fuerza))
+    out["pelo"] = pelo
     # los adornos: una estrella, un corazón y un destello
     out["brillos"] = _capas(L, [
         (forma(L, estrella_pts(88, 110, 66, 0.54), 7.0), AMARILLO, NARANJA, {}),
