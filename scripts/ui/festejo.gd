@@ -267,7 +267,7 @@ func _acomodar() -> void:
 	var pies_y := size.y * PIES
 	var ppm := minf(PX_POR_M, (pies_y - 40.0) / ALTO_FESTEJO)
 	_rect.pivot_offset = Vector2(size.x / 2.0, pies_y)
-	var pantalla := get_viewport().get_final_transform().get_scale().x  # px de diseño -> px reales
+	var pantalla := Game.px_reales(self)  # px de diseño -> px reales
 	_view.size = Vector2i((_rect.size * pantalla).round())
 	_view.scaling_3d_scale = clampf(sqrt(PIXELS_3D / maxf(float(_view.size.x) * float(_view.size.y), 1.0)), 0.75, 1.0)
 	var mira := (pies_y - _rect.size.y / 2.0) / ppm  # a qué altura (m) queda el medio de la vista

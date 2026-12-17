@@ -56,7 +56,8 @@ Primero Android; iOS cuando la versión de Android esté aprobada.
   mensaje en castellano que diga qué cambió, y `git push`. Quedan fuera (`.gitignore`): `art_source/` (los originales
   de arte, 3,9 GB: **solo están en esta PC**, también lo que baja de Meshy), `android/`, `build/` y `.godot/`. El
   repo tiene `core.autocrlf=false`.
-- Identidad: lila/violeta, rosa chicle y turquesa (`scripts/ui/ui.gd`); fondos de Diseño; lema «Juguemos juntas».
+- Identidad: lila/violeta, rosa chicle y turquesa (`scripts/ui/ui.gd`); fondos de Diseño; lema «Juguemos juntas» (el home de Diseño trae escrito «Un mundo para jugar»: es el que usan el
+  gráfico de portada y los textos de la ficha de Play; sin preguntarle a Ezequiel cuál de los dos vale).
 - Créditos del generador de medios: no gastar sin OK escrito de Ezequiel y antes ver el costo con `get_cost`
   (plan gratis; quedan 3,9 de 10 el 04/11/2026, después de la voz del maquillaje; el 16/12/2026 el plan es
   Starter y había 109,46 créditos; después de las pruebas de voz con Luna, Remy y Chloe, 107,66). El servicio de voz a veces
@@ -285,6 +286,7 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
 | `assets/` | Generado por `tools/build_assets.py` (no editar a mano) |
 | `docs/` | Capturas de cada versión (ignorado por Godot) |
 | `README.md`, `docs/readme/` y `tools/readme_imagenes.py` | El README del repositorio (15/12/2026, pedido de Ezequiel: "Hacé un buen readme descriptivo con imágenes y subilo al repo"; **el repo es público** y así queda, por decisión suya del 16/12/2026, avisado de que este archivo de notas también se ve: "Dejalo público"; no volver a proponerle pasarlo a privado. Nada de datos personales, rutas internas ni claves en el README ni en archivos nuevos). Sus imágenes están en `docs/readme/`: 21 capturas del juego en 20:9 (JPG), la portada (cinco pantallas sobre un degradé), la hoja de la interfaz (armada con las piezas de `assets/ui/`) y un GIF de la Carrera en Dulces (270 px, sin tramado: 2,4 MB). Las arma `python tools/readme_imagenes.py <carpeta de capturas>`; qué captura es cada una y con qué opciones se sacó está en el encabezado del script. Además usa dos láminas de `docs/` (`tiny3d_meshy4_ropa.jpg`, `carrera_dulces_disenos.jpg`). Cuando cambie algo que se ve (una pantalla, un lugar con modelos nuevos, la versión), rehacer la captura que corresponda y el texto |
+| `tools/play_preset.py`, `tools/firmar_play.ps1`, `tools/play_graficos.py` y `docs/play/` | Lo de publicar en Google Play (desde el 17/12/2026; ver Android, "Publicar en Google Play"). `play_preset.py` deja en `export_presets.cfg` el preset "Play": una copia del preset "Android" que exporta un AAB de release sin firmar (`CAMBIOS`: lo único en que difieren). `firmar_play.ps1` lo corre Ezequiel: crea su clave de subida la primera vez y firma el paquete (la contraseña la escribe él). `play_graficos.py` arma `docs/play/icono_512.png` (de `assets/brand/app_icon.png`) y `portada_1024x500.png` (el logo, el lema y la ilustración de Tiny del home sobre un degradé de la identidad). En `docs/play/` están además `ficha.md` (los textos de la ficha y qué contestar en cada declaración), `privacidad.md` (la política de privacidad, para publicar en una dirección web) y ocho capturas de 1080 x 1920 |
 
 ## Comandos
 
@@ -304,6 +306,8 @@ tools\run_limited.ps1 python tools\build_assets.py --lugares              # solo
 tools\run_limited.ps1 python tools\build_assets.py --puzzle               # solo las ilustraciones del rompecabezas (después de --sync; después, importar)
 tools\run_limited.ps1 python tools\tiny_android\build.py                # el plugin de Android propio (addons/tiny_android/bin/tiny_android.jar); después, exportar
 tools\run_limited.ps1 python tools\ui_kit.py [--hoja hoja.jpg]            # las piezas de la interfaz (assets/ui/); con --hoja, además una hoja para mirarlas; después, importar
+python tools\play_preset.py                                             # el preset "Play" al día con el de prueba (antes de exportar para Play)
+python tools\play_graficos.py                                           # el ícono de 512 y el gráfico de portada de la ficha de Play (docs/play/)
 # cada conjunto para el Maquillaje (Blender): ROPA_MAQ=1 ROPA_ACCIONES=quieta ROPA_LOOK=<id> + tools\tiny3d\ropa_conjunto.py
 #   -> build_assets.py --ropa -> importar (las tarjetas salen de las miniaturas de la Carrera)
 # el cuerpo "limado" para debajo de los vestidos (Blender, medio minuto; después de build_assets.py --tiny, que hace
@@ -405,6 +409,35 @@ C:\Android\Sdk\platform-tools\adb.exe install -r build\tiny-debug.apk   # con el
   (entrada desde el menú, giro con el botón apretado con `input swipe x y x y <ms>`, y medidas).
   Opciones de rendimiento: `--escala=<0.5-1>` (resolución de la vista 3D) y `--sin=msaa`. Para medir "la primera vez después de instalar" sin perder los
   ajustes: `adb shell "run-as ar.com.sebigus.tiny sh -c 'rm -rf files/shader_cache files/vulkan'"`.
+- **Publicar en Google Play (desde el 17/12/2026).** Play pide un AAB de release firmado con la clave de subida.
+  Pasos: (1) subir `version/code` y `version/name` en el preset "Android" (cada subida a Play necesita un código
+  mayor que la anterior); (2) `python tools\play_preset.py`; (3) exportar con `--export-release Play
+  build/tiny-play.aab`, sin `--headless` y con las mismas variables de Gradle de siempre (scratchpad
+  `pgs/build_play.sh`; la primera vez, 3 minutos), y renombrarlo a `build\Tiny-<versión>-sin-firmar.aab`; (4) **firma
+  Ezequiel**, en su terminal: `powershell -ExecutionPolicy Bypass -File tools\firmar_play.ps1` (la primera vez crea
+  la clave en `%USERPROFILE%\tiny-claves\tiny-subida.jks`, alias `tiny`; `keytool` y `jarsigner` le piden la
+  contraseña ahí mismo) y queda `build\Tiny-<versión>.aab`, que es lo que se sube. **La contraseña de la clave la
+  sabe solo él: no se le pide, no va a ninguna variable de entorno ni archivo, y yo no firmo el paquete de verdad.**
+  La clave vive fuera del proyecto y él guarda una copia (sin la clave y la contraseña no se pueden subir versiones
+  nuevas; con la firma de apps de Play se puede pedir que la cambien, pero es un trámite). Se firma con SHA-256
+  (`-sigalg SHA256withRSA -digestalg SHA-256`: Java 21 usaría SHA-384 por su cuenta).
+  Controles después de exportar (los números, en la build 0.26.3): que no traiga `META-INF` (sin firmar), que el
+  manifiesto no diga `debuggable` ni `uses-permission` ni `PlayGamesInitProvider`, que las `.so` de arm64 estén
+  alineadas a 0x4000 (16 KB: Play lo exige a lo que apunta a Android 15 o más) y cuánto baja cada celular (todo
+  menos las bibliotecas de la otra arquitectura). Godot arma el AAB con los recursos en un paquete aparte que se
+  instala junto con la app (`assetPackInstallTime`) y el módulo base con el código. Límites leídos ese día
+  (support.google.com/googleplay/android-developer/answer/9859372): un paquete de recursos, hasta 1,5 GB; con más de
+  200 MB de descarga Play avisa antes de bajar con datos móviles. **La versión de release no lee `prueba.txt` ni
+  escribe `[tiempos]`, y con ella `run-as` no funciona** (no es depurable: no se pueden copiar ni comparar sus
+  archivos). Para probarla en su celular sin que pierda sus récords tiene que ir firmada con la misma clave de prueba
+  que la que tiene instalada (con otra firma Android obliga a desinstalar, y eso borra sus datos): sin hacer.
+  **La ficha:** `docs/play/` (ver la tabla). Las capturas se sacan en la PC a 1080 x 1920 con `--resolution 540x960
+  --grande` (scratchpad `play/cap.sh <nombre> <espera> <opciones>`; las opciones de cada una son las del README, ver
+  `tools/readme_imagenes.py`): Play acepta de 2 a 8 capturas de teléfono (PNG o JPEG, lados de 320 a 3.840 px, el
+  lado largo hasta 2,3 veces el corto) y, para que un juego pueda salir recomendado, pide al menos tres de 9:16 de
+  1080 x 1920 o más. Ícono: PNG de 32 bits de 512 x 512, hasta 1024 KB. Gráfico de funciones: 1024 x 500, sin
+  transparencia. Textos: nombre 30 caracteres, descripción breve 80 (sin emojis, símbolos ni llamados a jugar),
+  completa 4.000.
 - **"Pasame el apk"** (lo pidió el 01, el 02 y el 04/12/2026): por el chat no se puede (admite hasta 30 MiB y el
   APK pesa 185 MB). Con el celular enchufado: instalarlo (`adb install -r`) y además dejarle el archivo en su carpeta
   Descargas (`adb push build\Tiny-<versión>.apk /sdcard/Download/`; desde Bash, con `MSYS_NO_PATHCONV=1`), y decirle
@@ -470,7 +503,7 @@ Opciones de prueba (las lee `Game`, con o sin `--` delante; PowerShell se come e
 `--wait=<segundos>`. Maquillaje: `--autoplay=1` (maquilla solo), `2` (toques de verdad: labios, sticker, giro y
 zoom), `3` (dos colores en los labios) `4` (como 1 y todo el pelo con tiza) o `6` (la tiza verde pasada por encima de los dos ojos: no tiene que quedar nada verde en la línea de pestañas; con `--sin=margen`, como antes del arreglo) o `7` (los labios enteros de violeta: para mirar la boca pintada al hablar, con `--talk`), `--turn=<grados>`, `--zoom=<0-2>`,
 `--blink=<0-1>`, `--talk=<0-1>`, `--accesorio=vincha,lentes`; `--via=corazon` entra desde el menú con la
-transición. Menú: `--ajustes` abre el panel de volumen. `--frames=<N> --every=<s>` guarda N capturas seguidas
+transición. Menú: `--ajustes` abre el panel de volumen. `--grande` (con `--resolution 540x960` y `--shot`) saca la captura a 1080 x 1920 aunque la ventana sea más chica (las pantallas de la PC miden 1080 de alto): la pantalla entera se dibuja al tamaño de diseño (`content_scale_mode` "viewport") y las vistas 3D, a esa resolución (`Game.px_reales`). `--frames=<N> --every=<s>` guarda N capturas seguidas
 (para armar un GIF, como `docs/home_animado.gif`). Con `--rendering-driver opengl3` se ve el renderer de respaldo.
 Las ventanas de prueba aparecen en la pantalla de Ezequiel (las mira y a veces las toca).
 Maquillaje, desafíos (0.22.0): `--desafio=<0-3>` empieza ese desafío sin pasar por el cartel (`-1` = Libre, con la bandeja abierta: sirve para medir en el celular, donde sin `--shot` aparece el cartel), `--modos` muestra el cartel de Libre o Desafíos, `--autoplay=8` resuelve solo el desafío en curso, objetivo por objetivo, y lo termina (escribe `desafío: nivel 1 · cumplidos 4 de 4 · ... · estrellas 3`); en modo captura el pedido de cada dificultad es siempre el mismo. **Las coordenadas de la bandeja anotadas más arriba para el celular (solapas, grupos, colores, girar) son de la bandeja vieja: ya no valen.** Maquillaje, bandeja y ropa: `--look=<id>` (deportiva, adventure, lucy, galaxia, color: los conjuntos modelados de `assets/ropa/`; con `--sin=relieve`, sin el mapa de relieve de la tela; con `--sin=mascara`, el cuerpo entero debajo de la ropa), `--tab=<maquillaje|ropa>`, `--grupo=<boca|ojos|piel|pelo|adornos|goma|ropa|accesorios>`, `--bandeja=plegada` (en las capturas la bandeja sale desplegada), `--sin=mechones` (sin los mechones finos del pelo), `--sin=tapa` (sin el rectángulo que evita pintar lo que tapa la bandeja), `--sin=bandeja` (la bandeja casi transparente: se ve qué hay detrás), `--autoplay=5` (la ropa como con los dedos: abre la solapa, se pone un look, otro, y vuelve al primero). Para ver la proporción del celular de Ezequiel en la PC: `--resolution 477x1061` (20:9; una ventana más alta que la pantalla se recorta).
@@ -1761,6 +1794,36 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
+- [ ] **Build 0.26.3 (17/12/2026, código 59): el primer paquete de release para Google Play,
+      `build/Tiny-0.26.3-sin-firmar.aab` (193,5 MB), y el material de la ficha.** No hay APK de prueba de esta
+      versión: en el celular sigue la 0.26.2. En el juego no cambia nada a la vista: solo se sumó la opción de
+      prueba `--grande` (y `Game.px_reales`, que usan las tres vistas 3D), para sacar capturas de 1080 x 1920.
+      - **El paquete:** exportado con el preset "Play" (`tools/play_preset.py`), sin firmar. Adentro: los recursos
+        en un paquete que se instala con la app (140,4 MB), el código de cada arquitectura (24,5 MB arm64 y
+        25,9 MB armv7, comprimidos) y 2,1 MB de Java. Lo que baja cada celular: unos 167 MB (arm64) o 169 MB
+        (armv7); es mi cuenta con los tamaños comprimidos del paquete: Play la hace con gzip y puede dar distinto.
+        Controlado: sin firma, versión 0.26.3, no depurable, sin permisos, sin el arranque automático de Play Games,
+        y las bibliotecas de arm64 alineadas a 16 KB. CPU al exportar: 41 %; la compilación de release tardó 3
+        minutos (la primera).
+      - **La firma:** probada con una clave descartable y una copia del paquete en el scratchpad (19 segundos, "jar
+        verified", certificado y firma con SHA-256), con el mismo script que va a correr él; la clave y la copia se
+        borraron. Lo que costó una vuelta: probando el script con la contraseña por una tubería, `keytool` se
+        quedaba con todas las líneas y a `jarsigner` no le llegaba nada (en una terminal de verdad cada uno la pide
+        por separado).
+      - **La ficha** (`docs/play/`): nombre "Tiny" (alternativa de 25 caracteres, "Tiny: Un mundo para jugar"),
+        descripción breve de 75 caracteres y completa de 1.288, sin imperativos (ni voseo ni "tú": la ficha es para
+        toda Latinoamérica); ícono de 512; gráfico de portada de 1024 x 500; ocho capturas de 1080 x 1920 en el
+        orden sugerido (maquillaje terminado, Carrera en Dulces, la guía, Carrera en Nieve, Memotest, Rompecabezas,
+        elegir Tiny, inicio); la política de privacidad (no recopila nada; le falta el correo de contacto y dónde
+        se publica) y qué contestar en cada declaración de Play Console.
+      Probado en la PC: las ocho capturas grandes y, sin `--grande`, el Maquillaje, una Carrera y el festejo del
+      Memotest (se ven igual que antes). Sin errores. CPU: entre 14 y 42 %. Sin créditos.
+      **Sin probar: la versión de release nunca corrió en un celular** (el suyo se desenchufó mientras exportaba).
+      Diferencias conocidas con la de prueba: no lee opciones de prueba ni escribe tiempos, y el único `assert` del
+      juego (las celdas del Maquillaje) no se evalúa. Lo natural es que la primera subida vaya a la prueba interna
+      de Play y se instale desde ahí.
+      **Falta, de Ezequiel:** firmar (`tools\firmar_play.ps1`), subir el paquete, publicar la política de
+      privacidad en una dirección web y completar las declaraciones.
 - [ ] **Build 0.26.2 (17/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.26.2.apk`, 208,9 MB, código 58; en el celular de Ezequiel desde el 17/12/2026, instalada con WhatsApp adelante, sin tocar la pantalla ni abrir el juego; también en su carpeta Descargas):
       la 0.26.1 con el ícono del pelo nuevo.** Pedido de Ezequiel: "Mejorá el icono del pelo". Antes y ahora:
       `docs/maquillaje_icono_pelo.jpg`.
@@ -2873,10 +2936,11 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       - **Prueba cerrada:** las cuentas personales creadas después del 13/11/2023 tienen que hacer una prueba
         cerrada con 12 testers durante 14 días antes de pedir producción (página oficial, answer/14151465); que
         las de organización no, lo dicen guías de terceros (sigue sin confirmar).
-      **Lo que falta para publicar, de mi lado:** exportar un AAB de release (hoy el preset exporta APK de prueba:
-      `gradle_build/export_format`), firmado con una clave de subida propia (crearla necesita su OK, y la
-      contraseña la pone él; guardada fuera del proyecto y con copia), los textos de la ficha, el ícono de 512 px,
-      el gráfico de 1024 x 500 y las capturas. **De él:** aceptar las declaraciones, la política de privacidad
+      **Hecho ese mismo día** (a mi pregunta de si preparaba el paquete de release y el material de la ficha: "Sí,
+      preparalos"): el AAB de release sin firmar y el script con el que lo firma él, los textos, el ícono, el
+      gráfico de portada, las capturas y el borrador de la política de privacidad (ver la build 0.26.3 y, en
+      Android, "Publicar en Google Play"). **De él:** correr `tools\firmar_play.ps1`, subir el paquete (conviene
+      primero a la prueba interna), aceptar las declaraciones, la política de privacidad
       publicada en una dirección web, el cuestionario de clasificación de contenido, público objetivo (chicos y
       grandes), seguridad de los datos, y los testers si la cuenta es personal.
       Quedó en la PC una carpeta vacía mía, `C:\tmp_j` (de una prueba de Java): el control de seguridad de la

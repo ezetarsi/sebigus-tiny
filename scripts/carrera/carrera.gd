@@ -428,7 +428,7 @@ func _sacar_piezas() -> void:
 func _fit_view() -> void:
 	if view_rect.size.x < 2.0 or _mini_modo:
 		return
-	var screen := get_viewport().get_final_transform().get_scale().x  # px de diseño -> px reales
+	var screen := Game.px_reales(self)  # px de diseño -> px reales
 	if Game.args.has("vista3d"):  # prueba: la vista 3D con ese ancho en px (el del celular: 1220), ver _ready
 		screen = float(Game.args["vista3d"]) / view_rect.size.x
 	view.size = Vector2i((view_rect.size * screen).round())

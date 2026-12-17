@@ -1,0 +1,89 @@
+# Ficha de Google Play: Tiny
+
+Material para completar la ficha de la app en Play Console. Los límites y formatos son los de la ayuda de Play
+Console leída el 17/12/2026 ("Add preview assets to showcase your app" y "Create and set up your app").
+
+## Datos de la app
+
+| Campo | Valor |
+|---|---|
+| Nombre del paquete | `ar.com.sebigus.tiny` (no se puede cambiar después) |
+| Idioma predeterminado | Español (Latinoamérica), es-419 |
+| App o juego | Juego |
+| Gratuita o pagada | Gratuita |
+| Categoría sugerida | Casual |
+| Publicidad | No |
+| Compras dentro de la app | No |
+
+## Textos
+
+**Nombre de la app** (hasta 30 caracteres)
+
+    Tiny
+
+Alternativa, si se quiere que aparezca mejor en las búsquedas (25 caracteres):
+
+    Tiny: Un mundo para jugar
+
+**Descripción breve** (hasta 80 caracteres; sin emojis, símbolos ni llamados a jugar)
+
+    Maquillaje, carrera, memotest y rompecabezas con Tiny, la muñeca de Sebigus
+
+**Descripción completa** (hasta 4.000 caracteres)
+
+    Tiny es un mundo para jugar: cuatro juegos con Tiny, la muñeca de Sebigus, pensados para chicas y chicos.
+
+    MAQUILLAJE
+    Tiny en 3D para maquillar paso a paso: labial, pelo de colores, sombras, delineador, máscara y rubor. El juego muestra cómo se hace cada paso y los colores son a elección. Al terminar se suman brillitos, stickers y accesorios. Antes de empezar se elige con cuál Tiny jugar, cada una con su ropa.
+
+    CARRERA
+    Tiny corre por un parque, la playa, un reino de dulces, la nieve en Navidad, un bosque de hadas, el fondo del mar y un show de noche. Hay que cambiar de carril, saltar y deslizarse para esquivar obstáculos y juntar moneditas. Cuatro niveles, un modo libre que no termina y cinco conjuntos de ropa para elegir.
+
+    MEMOTEST
+    Parejas para encontrar con cartas del mundo de Tiny. Cuatro niveles, de 4 a 16 cartas.
+
+    ROMPECABEZAS
+    Once ilustraciones de Tiny para armar, de 4 a 24 piezas. Las piezas se cortan distinto en cada partida.
+
+    PENSADO PARA CHICOS
+    - Botones grandes y casi sin texto.
+    - Sin publicidad y sin compras.
+    - No pide datos personales ni permisos, y funciona sin conexión a internet.
+    - La música y los sonidos se pueden bajar o apagar.
+    - Los mejores tiempos y puntajes de cada juego quedan guardados en el dispositivo.
+
+    Tiny es la línea de muñecas de Sebigus.
+
+**Novedades de la versión** (hasta 500 caracteres; para la primera subida)
+
+    Primera versión de Tiny: maquillaje, carrera, memotest y rompecabezas.
+
+## Gráficos
+
+| Archivo | Qué es | Formato |
+|---|---|---|
+| `icono_512.png` | Ícono de la app | PNG de 32 bits, 512 x 512 |
+| `portada_1024x500.png` | Gráfico de funciones | PNG de 24 bits sin transparencia, 1024 x 500 |
+| `captura_1_maquillaje.jpg` a `captura_8_inicio.jpg` | Capturas de teléfono, en el orden sugerido | JPEG de 1080 x 1920 (9:16) |
+
+Play acepta de 2 a 8 capturas de teléfono. Para que un juego pueda aparecer recomendado pide al menos tres de 9:16
+de 1080 x 1920 o más: las ocho lo cumplen. El ícono y la portada se rehacen con `python tools/play_graficos.py`.
+
+## Declaraciones del contenido de la app
+
+Lo que corresponde contestar según cómo está hecho el juego hoy. El texto exacto de cada pregunta lo pone Play
+Console: si alguna no coincide con esta lista, se revisa en el momento.
+
+| Declaración | Respuesta |
+|---|---|
+| Política de privacidad | La dirección web donde se publique `privacidad.md` |
+| Anuncios | No contiene anuncios |
+| Acceso a la app | Todas las funciones están disponibles sin acceso especial (no hay cuentas) |
+| Clasificación de contenido | Juego; sin violencia, sexo, lenguaje fuerte, drogas, apuestas ni compras; los jugadores no se comunican entre sí ni comparten ubicación |
+| Público objetivo | Chicos y grandes (decisión de Ezequiel del 30/11/2026): las franjas de edad las marca él |
+| Seguridad de los datos | No recopila ni comparte datos de los usuarios |
+| ID de publicidad | No lo usa |
+| App de noticias, de salud, financiera o del gobierno | No |
+
+El paquete incluye la biblioteca de Google Play Games, apagada: no se inicia nunca mientras no haya tablas de
+posiciones creadas. Si más adelante se prenden, hay que revisar la política de privacidad y la seguridad de los datos.

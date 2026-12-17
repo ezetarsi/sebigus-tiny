@@ -70,9 +70,14 @@ func _ready() -> void:
 		var kv := a.strip_edges().trim_prefix("--").split("=", true, 1)
 		if kv[0] in ["scene", "shot", "wait", "level", "autoplay", "peek", "turn", "zoom", "blink", "talk", "accesorio",
 				"via", "frames", "every", "ajustes", "sin", "look", "tab", "bandeja", "grupo", "escala", "modelo", "pelo", "vivo",
-				"lupa", "avanza", "vista3d", "skin", "mini", "gira", "imagen", "rota", "festejo", "record", "ranking", "edad", "records", "pregunta", "largo", "lugar", "elige", "solo", "cuenta", "desafio", "modos", "cual", "tiny", "guia", "elegir", "piezas", "demo"]:
+				"lupa", "avanza", "vista3d", "skin", "mini", "gira", "imagen", "rota", "festejo", "record", "ranking", "edad", "records", "pregunta", "largo", "lugar", "elige", "solo", "cuenta", "desafio", "modos", "cual", "tiny", "guia", "elegir", "piezas", "demo", "grande"]:
 			args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_largo = int(args.get("largo", _largo))
+	# Capturas a 1080 x 1920 aunque la ventana sea más chica (para la ficha de Play; las pantallas de la PC miden 1080
+	# de alto): con --grande y --resolution 540x960 la pantalla entera se dibuja al tamaño de diseño y se achica para
+	# mostrarla; la captura sale de 1080 x 1920.
+	if args.has("grande"):
+		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	# Las tablas con otros jugadores: solo si ya se pasó la pantalla de edad como grande (un cuadro después: ya
 	# están todos los autoloads).
 	Ranking.arrancar.call_deferred()
@@ -132,6 +137,12 @@ func _request(path: String) -> void:
 	if not _loading.has(path):
 		_loading[path] = true
 		ResourceLoader.load_threaded_request(path)
+
+
+## Cuántos px reales mide un px de diseño en la pantalla de ese nodo: las vistas 3D se dibujan a esa resolución.
+## (Con --grande la pantalla se dibuja al tamaño de diseño: 1.)
+func px_reales(de: Node) -> float:
+	return 1.0 if args.has("grande") else de.get_viewport().get_final_transform().get_scale().x
 
 
 ## Para medir dónde se va el tiempo al entrar a una pantalla (solo en las versiones de prueba): escribe cuánto pasó

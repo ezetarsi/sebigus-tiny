@@ -529,7 +529,7 @@ func _param(key: String, value: Variant) -> void:
 func _fit_view() -> void:
 	if view_rect.size.x < 2.0 or camera == null:
 		return
-	var screen := get_viewport().get_final_transform().get_scale().x  # px de diseño -> px reales
+	var screen := Game.px_reales(self)  # px de diseño -> px reales
 	view.size = Vector2i((view_rect.size * screen).round())
 	# En pantallas de muchísimos pixeles (el celular de Ezequiel: 1220 x 2712) la vista 3D se dibuja un poco más chica y
 	# se estira: ahí el tiempo de cada cuadro depende casi todo de cuántos pixeles se pintan. Medido en ese celular,
