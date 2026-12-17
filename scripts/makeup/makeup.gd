@@ -45,10 +45,10 @@ const PIXELS_3D := 2500000.0         ## cuántos pixeles pinta como mucho la vis
 ## se ve de frente (canal B de zonas2.png).
 const ZONES := {
 	"labios": [0, 0, 1, 0.72, "color_labios", "maq_labial", 0.35, 0],
-	"sombra": [0, 1, 1, 0.75, "color_sombra", "maq_sombra", 0.35, 0],
-	"rubor": [0, 2, 1, 0.7, "color_rubor", "maq_rubor", 0.3, 0],
-	"delineador": [1, 0, 2, 0.75, "color_delineador", "maq_ojos", 0.4, 1],
-	"mascara": [1, 1, 2, 0.75, "color_mascara", "maq_ojos", 0.4, 2],
+	"sombra": [0, 1, 1, 0.66, "color_sombra", "maq_sombra", 0.35, 0],
+	"rubor": [0, 2, 1, 0.68, "color_rubor", "maq_rubor", 0.3, 0],
+	"delineador": [1, 0, 2, 0.62, "color_delineador", "maq_ojos", 0.4, 1],
+	"mascara": [1, 1, 2, 0.66, "color_mascara", "maq_ojos", 0.4, 2],
 	"tiza": [1, 2, 2, 0.97, "color_tiza", "maq_pelo", 0.08, 1],
 }
 ## Capas de pintura: 0 = labios, párpados y mejillas (zonas que no se tocan), 1 = delineador y tiza, 2 = máscara
@@ -62,16 +62,24 @@ const LAYERS := 3
 ## iman: lo que perdona un toque que cae afuera de la zona pero pegado a ella (px de las texturas de pintura, con
 ## el zoom normal): se pinta como si hubiera caído en el borde (ver _hacia_zona). Debajo del dedo no se ve nada, y
 ## los labios de cerca miden 5 mm de alto en el celular.
+## Las otras cuatro zonas de la cara (Ezequiel, 17/12/2026, a mi pregunta de si también las agrandaba: "Sí, pero
+## levemente, que sea fácil"): sombra 26 -> 32, delineador 14 -> 18, máscara 18 -> 24 y rubor 40 -> 44, con un imán
+## corto en las tres de los ojos, y se terminan solas con un poco menos (ver ZONES: sombra y máscara 0,66, delineador
+## 0,62, rubor 0,68; eran 0,75 y 0,7). La vara: imitando las pasadas de la demostración con el dedo corrido 24 px de
+## diseño (1,5 mm en el celular) para arriba o para abajo, cada ojo y cada mejilla se completan; antes, el delineador
+## a 24 px pintaba el 13 % y la máscara la mitad. El trazo se sigue viendo solo adentro de su zona: el pincel más
+## grande no engrosa nada, cubre más rápido. Lo que no cambia: del delineador del ojo derecho se ven 9 celdas (el
+## mechón tapa el resto).
 const TOOLS := [
 	{"id": "labial", "zona": "labios", "size": 30.0, "iman": 11.0,
 		"colors": ["ff2d7a", "ff4f6b", "e0193e", "ff7f50", "b5179e", "ff3fd0", "d63af9", "c2185b"]},
-	{"id": "sombra", "zona": "sombra", "size": 26.0,
+	{"id": "sombra", "zona": "sombra", "size": 32.0, "iman": 8.0,
 		"colors": ["b06cff", "41c9ff", "ff79d1", "2fe0c0", "ffd23f", "8f7bff", "ff9e5e", "00c2d1"]},
-	{"id": "delineador", "zona": "delineador", "size": 14.0,
+	{"id": "delineador", "zona": "delineador", "size": 18.0, "iman": 10.0,
 		"colors": ["241628", "6a32c9", "1f7bff", "00b8a9", "ff2d95", "d4a017", "6b3a2a", "2bb24c"]},
-	{"id": "mascara", "zona": "mascara", "size": 18.0,
+	{"id": "mascara", "zona": "mascara", "size": 24.0, "iman": 10.0,
 		"colors": ["140c16", "5a3418", "2f5bff", "8a2be2", "ff3fa4", "00a884", "0097a7", "7a1f3d"]},
-	{"id": "rubor", "zona": "rubor", "size": 40.0,
+	{"id": "rubor", "zona": "rubor", "size": 44.0,
 		"colors": ["ff6fa0", "ff8f7a", "ff4f9a", "ffa8c8", "e57bff", "ff6b6b", "f7a072", "d96fbf"]},
 	{"id": "brillitos", "size": 12.0,
 		"colors": ["ffffff", "ffe14d", "8fe9ff", "ffb3ec", "cfa8ff", "b6ffd6", "ffcf8f", "ff8fd1"]},
@@ -2396,12 +2404,15 @@ func _autoplay(mode: int) -> void:
 				print("  objetivo que toca ahora: ", TOOLS[GUIA[paso]].id if paso < GUIA.size() else "ninguno")
 		return
 	if mode == 10:  # cuánto perdona el área de cada zona de la cara: una pasada de lado a lado a cada altura, y qué
-		# parte pinta (de los labios; de las demás, de su mitad izquierda: un ojo, una mejilla). Sin la guía: --zoom=2.
+		# parte pinta (de los labios; de las demás, de cada mitad por separado: un ojo, una mejilla), con tres gestos: una
+		# pasada recta, las pasadas de la demostración con el dedo corrido, y frotando de lado a lado. Sin la guía: --zoom=2.
 		await get_tree().create_timer(1.2).timeout
 		var w := PAINT.x / CELL
 		var eje_c := float(data.vistas.frente.eje) / 2.0 / CELL
 		print("área de cada zona · zoom ", _zoom, " · una celda = ", snappedf(_paint_to_screen(float(CELL)), 0.1), " px de diseño")
-		for i in [0, 1, 2, 3, 4]:
+		for caso: Array in [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1], [4, 0], [4, 1]]:
+			var i: int = caso[0]
+			var lado: int = caso[1]  # (0: la mitad izquierda de la imagen; 1: la derecha)
 			var t: Dictionary = TOOLS[i]
 			var zona := String(t.zona)
 			var cells: PackedByteArray = zone_cells[zona]
@@ -2410,14 +2421,15 @@ func _autoplay(mode: int) -> void:
 			var arriba := 100000
 			var abajo := 0
 			for ci in cells.size():
-				if cells[ci] == 1 and (zona == "labios" or float(ci % w) < eje_c):
+				if cells[ci] == 1 and (zona == "labios" or (float(ci % w) < eje_c) == (lado == 0)):
 					parte.append(ci)
 					medio += Vector2(ci % w + 0.5, ci / w + 0.5) * CELL
 					arriba = mini(arriba, ci / w)
 					abajo = maxi(abajo, ci / w)
 			medio /= float(parte.size())
 			var centro := _en_pantalla(medio)
-			print(zona, ": ", parte.size(), " celdas en ", abajo - arriba + 1, " filas · pincel ",
+			print(zona, "" if zona == "labios" else (" (izquierda)" if lado == 0 else " (derecha)"), ": ", parte.size(),
+				" celdas en ", abajo - arriba + 1, " filas · pincel ",
 				snappedf(_paint_to_screen(float(t.size) * _zoom_scale()), 0.1), " px · se termina sola con ", ZONES[zona][3],
 				" · una pasada a tantos px del medio pinta:")
 			_select_tool(i)
@@ -2434,6 +2446,56 @@ func _autoplay(mode: int) -> void:
 					n += (painted[zona] as PackedByteArray)[ci]
 				linea += "%d:%d%%  " % [dy, int(round(100.0 * n / parte.size()))]
 			print("   ", linea)
+			# imitando la demostración (sus pasadas por esa parte) con el dedo corrido tantos px para arriba o abajo
+			var mask := PackedByteArray()
+			mask.resize(cells.size())
+			var izq := 100000
+			var der := 0
+			for ci in parte:
+				mask[ci] = 1
+				izq = mini(izq, ci % w)
+				der = maxi(der, ci % w)
+			var grupos := _demo_grupos(mask, w, Rect2i(0, 0, w, PAINT.y / CELL))
+			var pasadas := _demo_pasadas(grupos[0], 4 if zona == "labios" else 2)
+			linea = ""
+			for dy in range(-60, 61, 12):
+				_clear_all(true)
+				await get_tree().process_frame
+				for pasada: PackedVector2Array in pasadas:
+					var antes := _en_pantalla(pasada[0]) + Vector2(0, dy)
+					_drag_start(antes)
+					for j in range(1, pasada.size()):
+						var hasta := _en_pantalla(pasada[j]) + Vector2(0, dy)
+						var pasos := maxi(1, int(antes.distance_to(hasta) / 6.0))
+						for s in range(1, pasos + 1):
+							_drag_to(antes.lerp(hasta, float(s) / pasos))
+						antes = hasta
+					_drag_end(antes)
+				var n := 0
+				for ci in parte:
+					n += (painted[zona] as PackedByteArray)[ci]
+				linea += "%d:%d%%  " % [dy, int(round(100.0 * n / parte.size()))]
+			print("   imitando la demostración (", pasadas.size(), " pasadas), con el dedo corrido: ", linea)
+			# frotando de lado a lado sin seguir la forma: tres pasadas rectas (arriba, al medio y abajo de esa parte)
+			var caja := _en_pantalla(Vector2(izq + der + 1, arriba + abajo + 1) * 0.5 * CELL)
+			var alto_px := _paint_to_screen(float((abajo - arriba + 1) * CELL))
+			var medio_ancho := _paint_to_screen(float((der - izq + 1) * CELL)) * 0.5 + 30.0
+			linea = ""
+			for corr in [-36, -24, -12, 0, 12, 24, 36]:
+				_clear_all(true)
+				await get_tree().process_frame
+				for f: float in [-0.3, 0.0, 0.3]:
+					var y: float = corr + f * alto_px
+					_drag_start(caja + Vector2(-medio_ancho, y))
+					for dx in range(int(-medio_ancho), int(medio_ancho) + 1, 6):
+						_drag_to(caja + Vector2(dx, y))
+					_drag_end(caja + Vector2(medio_ancho, y))
+				var n := 0
+				for ci in parte:
+					n += (painted[zona] as PackedByteArray)[ci]
+				linea += "%d:%d%%  " % [corr, int(round(100.0 * n / parte.size()))]
+			print("   frotando de lado a lado (3 pasadas rectas; alto ", snappedf(alto_px, 1.0), " px, ancho ",
+				snappedf(medio_ancho * 2.0 - 60.0, 1.0), " px), corrido: ", linea)
 		# y dónde un toque no llega a Tiny o cae de canto (ahí el trazo se corta), alrededor de la boca
 		var boca := _en_pantalla(Vector2(rostro.centro_boca[0], rostro.centro_boca[1]) / 2.0)
 		var filas := PackedStringArray()

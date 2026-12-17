@@ -9,7 +9,7 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 - **Motor:** Godot 4.7 (GDScript), renderer Mobile con respaldo OpenGL ES 3 para celulares viejos.
 - **Pantalla:** vertical, diseñada en 1080×1920 y adaptada a pantallas más altas (20:9).
 - **Plataforma:** Android primero (arm64 y armv7, paquete `ar.com.sebigus.tiny`, sin permisos). iOS viene después.
-- **Versión:** 0.26.0, de prueba. Todavía no está publicada en Google Play.
+- **Versión:** 0.26.1, de prueba. Todavía no está publicada en Google Play.
 
 ## Los juegos
 
