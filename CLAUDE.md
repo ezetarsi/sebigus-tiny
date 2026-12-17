@@ -1822,8 +1822,14 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       Diferencias conocidas con la de prueba: no lee opciones de prueba ni escribe tiempos, y el único `assert` del
       juego (las celdas del Maquillaje) no se evalúa. Lo natural es que la primera subida vaya a la prueba interna
       de Play y se instale desde ahí.
-      **Falta, de Ezequiel:** firmar (`tools\firmar_play.ps1`), subir el paquete, publicar la política de
-      privacidad en una dirección web y completar las declaraciones.
+      **La política de privacidad se publica desde el repo** (Ezequiel, 17/12/2026, a mi pregunta de si en la web
+      de Sebigus o en GitHub: "En el repo de GitHub"): la dirección para Play Console es
+      https://github.com/ezetarsi/sebigus-tiny/blob/main/docs/play/privacidad.md
+      (comprobado: abre sin iniciar sesión). **`docs/play/privacidad.md` no se mueve ni se renombra.** No se prendió
+      GitHub Pages ni se tocó ninguna configuración del repo: es la página del archivo. Todavía no nombra un correo
+      (dice que es el que figura en la ficha de Play): cuando él diga cuál, se agrega.
+      **Falta, de Ezequiel:** firmar (`tools\firmar_play.ps1`), subir el paquete, decir qué correo de contacto va
+      en la política y completar las declaraciones.
 - [ ] **Build 0.26.2 (17/12/2026, `build/tiny-debug.apk` = `build/Tiny-0.26.2.apk`, 208,9 MB, código 58; en el celular de Ezequiel desde el 17/12/2026, instalada con WhatsApp adelante, sin tocar la pantalla ni abrir el juego; también en su carpeta Descargas):
       la 0.26.1 con el ícono del pelo nuevo.** Pedido de Ezequiel: "Mejorá el icono del pelo". Antes y ahora:
       `docs/maquillaje_icono_pelo.jpg`.

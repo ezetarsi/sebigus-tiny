@@ -76,7 +76,7 @@ Console: si alguna no coincide con esta lista, se revisa en el momento.
 
 | Declaración | Respuesta |
 |---|---|
-| Política de privacidad | La dirección web donde se publique `privacidad.md` |
+| Política de privacidad | https://github.com/ezetarsi/sebigus-tiny/blob/main/docs/play/privacidad.md |
 | Anuncios | No contiene anuncios |
 | Acceso a la app | Todas las funciones están disponibles sin acceso especial (no hay cuentas) |
 | Clasificación de contenido | Juego; sin violencia, sexo, lenguaje fuerte, drogas, apuestas ni compras; los jugadores no se comunican entre sí ni comparten ubicación |
@@ -84,6 +84,9 @@ Console: si alguna no coincide con esta lista, se revisa en el momento.
 | Seguridad de los datos | No recopila ni comparte datos de los usuarios |
 | ID de publicidad | No lo usa |
 | App de noticias, de salud, financiera o del gobierno | No |
+
+La política de privacidad se publica desde este mismo repositorio (decisión de Ezequiel del 17/12/2026): esa
+dirección es la que se carga en Play Console, así que `privacidad.md` no se mueve ni se renombra.
 
 El paquete incluye la biblioteca de Google Play Games, apagada: no se inicia nunca mientras no haya tablas de
 posiciones creadas. Si más adelante se prenden, hay que revisar la política de privacidad y la seguridad de los datos.

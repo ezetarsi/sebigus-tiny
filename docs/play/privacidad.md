@@ -38,5 +38,7 @@ Si el juego cambia de una forma que afecte a esta política, se actualiza este t
 
 ## Contacto
 
-Sebigus
-Correo de contacto: (completar con el correo que figure en Google Play)
+Tiny es un juego de Sebigus (Argentina).
+
+Para consultas sobre esta política, el correo de contacto es el que figura en la ficha de Tiny en Google Play, en
+«Contacto del desarrollador».
