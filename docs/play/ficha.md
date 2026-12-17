@@ -78,7 +78,7 @@ Console: si alguna no coincide con esta lista, se revisa en el momento.
 |---|---|
 | Política de privacidad | https://github.com/ezetarsi/sebigus-tiny/blob/main/docs/play/privacidad.md |
 | Anuncios | No contiene anuncios |
-| Acceso a la app | Todas las funciones están disponibles sin acceso especial (no hay cuentas) |
+| Detalles de acceso (antes "Acceso a la app") | "¿Alguna parte de tu app está restringida?": No (no hay cuentas, pagos ni códigos) |
 | Clasificación de contenido | Juego; sin violencia, sexo, lenguaje fuerte, drogas, apuestas ni compras; los jugadores no se comunican entre sí ni comparten ubicación |
 | Público objetivo | Chicos y grandes (decisión de Ezequiel del 30/11/2026): las franjas de edad las marca él |
 | Seguridad de los datos | No recopila ni comparte datos de los usuarios |
