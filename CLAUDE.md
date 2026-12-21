@@ -430,6 +430,12 @@ C:\Android\Sdk\platform-tools\adb.exe install -r build\tiny-debug.apk   # con el
   Control: `grep -rl "compress/mode=2" --include=*.import assets | grep -v .wav` no tiene que dar nada, y el APK no
   tiene que traer archivos `.etc2.ctex`. Si aparece alguna: `build_assets.py --carrera` (o `--ropa`, `--lugares`),
   importar y exportar de nuevo.
+- **`build/` lleva un `.gdignore`, y nada de imágenes sueltas dentro del proyecto sin uno** (21/12/2026). Godot
+  importa cualquier imagen o sonido que encuentre en una carpeta del proyecto y lo mete en el APK: ese día armé una
+  página de presentación en `build/propuesta-web/` y sus capturas fueron a parar al APK (6 MB de más, y habrían
+  viajado en la app). `build/` está fuera de git, así que el `.gdignore` hay que volver a crearlo si se borra la
+  carpeta (`: > build/.gdignore`). Control después de exportar: comparar el tamaño con el APK anterior y, si
+  cambió sin motivo, listar qué archivos crecieron (los dos son .zip).
 - **Un plugin de Android se prueba en el celular** (01/12/2026: el bajado compilaba, estaba en el APK y no
   cargaba). En el registro del arranque tiene que decir `GodotPluginRegistry: Completed initialization for Godot
   plugin <nombre>`; si dice `Unable to load Godot plugin`, para el juego no existe (`Engine.has_singleton` da
@@ -1851,7 +1857,49 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
-- [ ] **Build 0.28.1 (21/12/2026, `build/tiny-debug.apk` = `build/tiny-debug-0.28.1.apk`, 248,7 MB, código 66; sin
+- [ ] **Build 0.28.2 (21/12/2026, `build/tiny-debug.apk` = `build/tiny-debug-0.28.2.apk`, 248,7 MB, código 67; sin
+      instalar: el celular seguía desenchufado): la 0.28.1 con la animación de patinar rehecha.** Ezequiel, al ver
+      el GIF de la 0.28.0: "No sé si me gusta como usa los rollers, es como una animación de alguien que está
+      paseando en vez de corriendo una carrera en rollers". Tenía razón. GIF nuevo: `docs/carrera_rollers.gif`.
+      - **Qué era:** el movimiento que devolvió Meshy avanzaba a 0,91 m/s (corriendo va a 4,9): rodillas casi sin
+        doblar (117 grados la más cerrada), brazos colgando, y encima yo le había pedido "la cabeza alta". Antes me
+        había preguntado si la animación era mía o de Meshy; le dije las dos salidas (otro movimiento de Meshy, 13
+        créditos por intento, o retocarla a mano) y fui por la gratis.
+      - **Qué se hizo, sin créditos** (`race_pose` y `POSTURA` en `tools/tiny3d/meshy_pesos.py`; corre después de
+        cerrar el ciclo): cuadro por cuadro y en el espacio del mundo, la cadera baja 0,14 largos de pierna, se
+        corre 0,05 hacia atrás y se inclina 8 grados; la columna se echa adelante 6 + 7 + 7 más (28 en total, sobre
+        los 30 que ya traía); el cuello y la cabeza devuelven todo menos 10, así sigue mirando al frente; **las
+        piernas se vuelven a calcular** (dos huesos, por el teorema del coseno, con la rodilla hacia donde
+        apuntaba) para que cada pie quede donde estaba y con su misma orientación: el patín pisa igual y la rodilla
+        se dobla más (de 117 a 92 grados); el recorrido de cada pie alrededor de su lugar medio se agranda por 1,35
+        (el empujón más largo) y los pies van un 5 % más abiertos; los brazos cuelgan (devuelven en el hombro el
+        80 % de la inclinación), su vaivén se multiplica por 2,4 y el codo se flexiona de 18 grados con el brazo
+        atrás a 70 con el brazo adelante (bombea). Como cada cuadro sale solo de su pose, el ciclo sigue cerrado.
+      - **Para ajustar la postura sin correr la cadena:** scratchpad `patina/previa.sh <carpeta> ['{"baja": 0.2}']`
+        (aplica la postura en memoria al cuerpo ya armado, `tiny_meshy4_pesos.glb`, y saca una hoja de atrás, de
+        costado y de tres cuartos: un minuto; con `PAT_SIN=1`, como está). Primero la probé con 48 grados de
+        inclinación: quedaba como patinadora de velocidad, pero de atrás, que es como se ve en el juego, casi no
+        se le veía la cabeza.
+      - **La cadena** (como siempre): `v10/corre4.sh` (el pelo cerró el ciclo recién a la tercera pasada, con la
+        amortiguación por 1,69), `patina/skins_todas.sh` (los seis conjuntos, 5 minutos cada uno),
+        `build_assets.py --carrera`, importar, y otra vez las dos cosas.
+      - **Lo que costó una vuelta:** (1) al rehacerse los .glb, Godot volvió a sacar sus texturas y cinco mapas de
+        relieve quedaron con otros ajustes de importación (`compress/normal_map=0`, sin `roughness`): se
+        devolvieron con `git checkout` a como iban y se reimportó. (2) **El APK salió con 6 MB de más: eran las
+        imágenes de la página de presentación, que estaban en `build/` y Godot las había importado como si fueran
+        del juego.** Ahora `build/` lleva un `.gdignore` (ver Android). Lo encontró comparar, archivo por
+        archivo, el APK nuevo con el anterior.
+      Probado en la PC (20:9): los seis conjuntos juntan los rollers a los 13 m y patinan con la animación nueva
+      (`patina: true`); Experta entera con el piloto (llegó sin chocar; patinó de los 13 a los 120 m; 1.120 puntos,
+      como antes); los gestos (`--autoplay=3`) y el chequeo sin ventana, sin errores. CPU: entre 15 y 63 %, salvo
+      dos conjuntos en Blender, 72 y 73 % (con Chrome activo), y la simulación del pelo, 104 %, con
+      `realesrgan-ncnn-vulkan` arriba de todo en el pico (no lo lancé yo); las exportaciones, 52 y 54 %. Sin
+      créditos.
+      **Sin instalar ni medir en el celular** (lo pendiente de la 0.28.0 y la 0.28.1 sigue en pie). **Sin
+      probar:** nada con el dedo. Queda: con la cámara de atrás y arriba se notan más los empujones que el
+      agachado; el ritmo de la animación no se tocó (`PATINA_RITMO` 0,62); el video de la Carrera de la página de
+      presentación está cortado antes de los rollers (se grabó con la animación vieja).
+- [ ] **Build 0.28.1 (21/12/2026, guardada en `build/tiny-debug-0.28.1.apk`, 248,7 MB, código 66; sin
       instalar: el celular se había desenchufado): la 0.28.0 con la luz nueva de los modelos de los lugares.** Pedido
       de Ezequiel de ese día, mientras se medía la 0.28.0: "Siento que todo tiene una iluminación básica, puede ser?
       Lo noto cuando comparo las imágenes boceto que armaste contra los modelos in game". Tenía razón. Láminas:
@@ -1965,7 +2013,7 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         bailarina, que no lleva calzado modelado, lo usa 16 % más grande (`ROLLERS_DESCALZA`): si no, le asomaban los
         dedos por la puntera. La Carrera los deja armados y escondidos al largar (`alistar_rollers`) y el mundo
         retiene el modelo: al juntarlos no hay nada que cargar ni que crear.
-      - **La animación de patinar.** Meshy "Text to Motion" (docs.meshy.ai/en/api/text-to-motion): `POST
+      - **La animación de patinar** (rehecha en la 0.28.2: parecía que paseaba)**.** Meshy "Text to Motion" (docs.meshy.ai/en/api/text-to-motion): `POST
         /openapi/v1/text-to-motion` con `prompt` (hasta 400 caracteres), `duration` (2 a 10 s) y `mode` (`prime`, 10
         créditos; `swift`, 3); se le aplica al esqueleto con `POST /openapi/v1/animations` y `{"rig_task_id",
         "motion_task_id"}` (3 más; el clip sale con el nombre `retarget_clip`, a 24 cuadros por segundo; Meshy guarda
