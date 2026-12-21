@@ -296,6 +296,157 @@ def close_cycle(act, blend: int = 7) -> float:
     return worst
 
 
+# Postura de carrera para una acción. Ezequiel, 21/12/2026, sobre la de patinar que devolvió Meshy: "es como una
+# animación de alguien que está paseando en vez de corriendo una carrera en rollers" (avanzaba a 0,91 m/s, con las
+# rodillas casi sin doblar y los brazos colgando). Valores de race_pose: `baja` y `atras`, cuánto baja y se corre hacia
+# atrás la cadera (en largos de pierna); `pelvis` y `lomo`, grados que se inclinan hacia adelante la cadera y cada
+# hueso de la columna (de abajo arriba); `mira`, cuántos de esos grados conserva la cabeza (el resto lo devuelven el
+# cuello y la cabeza: mira hacia adelante); `cuelga`, qué parte de la inclinación devuelve el brazo en el hombro (1 =
+# cuelga vertical); `vaiven`, por cuánto se multiplica el vaivén del brazo hacia adelante y atrás; `codo`, grados que
+# se flexiona el codo con el brazo atrás y con el brazo adelante (bombea: adelante va más doblado); `ancho`, por cuánto se separan los pies de la línea del medio; `zancada`, por cuánto se
+# agranda el recorrido de cada pie alrededor de su lugar medio (el empujón más largo; lo que se levanta del piso, lo
+# mismo).
+POSTURA = {"patina": {"baja": 0.14, "atras": 0.05, "pelvis": 8.0, "lomo": (6.0, 7.0, 7.0), "mira": 10.0,
+                      "cuelga": 0.8, "vaiven": 2.4, "codo": (18.0, 70.0), "ancho": 1.05, "zancada": 1.35}}
+
+
+def race_pose(sc, arm, act, cfg) -> dict:
+    """Le da postura de carrera a una acción (ver POSTURA), cuadro por cuadro y en el espacio del mundo: la cadera baja
+    y se inclina, la columna se echa hacia adelante, la cabeza sigue mirando al frente, los brazos cuelgan y bombean
+    con el codo flexionado, y las piernas se vuelven a calcular (dos huesos, por el teorema del coseno, con la
+    rodilla hacia donde apuntaba) para que cada pie quede donde estaba, con su misma orientación: el patín pisa
+    igual y la rodilla se dobla más. Si la acción era un ciclo cerrado, lo sigue siendo (cada cuadro sale solo de su
+    pose). Devuelve cuánto se dobla la rodilla más cerrada, antes y después (grados), y la inclinación total."""
+    names = sorted((b.name for b in arm.data.bones), key=lambda n: len(arm.data.bones[n].parent_recursive))
+    rest = {n: arm.data.bones[n].matrix_local.copy() for n in names}
+    parent = {n: (arm.data.bones[n].parent.name if arm.data.bones[n].parent else None) for n in names}
+    mw = arm.matrix_world.copy()
+    mwi = mw.inverted()
+    keys = key_times(act)
+    frames = list(range(int(round(min(keys))), int(round(max(keys))) + 1))
+    was = (arm.animation_data.action, getattr(arm.animation_data, "action_slot", None), sc.frame_current)
+    arm.animation_data.action = act
+    if hasattr(arm.animation_data, "action_slot") and arm.animation_data.action_slot is None and len(act.slots):
+        arm.animation_data.action_slot = act.slots[0]
+    cur = {}
+    for f in frames:
+        sc.frame_set(f)
+        for n in names:
+            cur[f, n] = mw @ arm.pose.bones[n].matrix
+    lado = Vector((1.0, 0.0, 0.0))       # el eje de costado, en el mundo (mira hacia -y)
+    frente = Vector((0.0, -1.0, 0.0))
+
+    def pos(m):
+        return m.to_translation()
+
+    def about(p, grados):               # gira alrededor del eje de costado que pasa por p: positivo = hacia adelante
+        return Matrix.Translation(p) @ Matrix.Rotation(math.radians(grados), 4, lado) @ Matrix.Translation(-p)
+
+    def swing(f, s):                    # cuánto va hacia adelante el brazo (grados; 0 = colgando)
+        d = pos(cur[f, s + "ForeArm"]) - pos(cur[f, s + "Arm"])
+        return math.degrees(math.atan2(-d.y, -d.z))
+
+    def knee(h, k, a):                  # ángulo de la rodilla (180 = pierna estirada)
+        return math.degrees((h - k).angle(a - k))
+
+    leg = ((pos(mw @ rest["LeftLeg"]) - pos(mw @ rest["LeftUpLeg"])).length
+           + (pos(mw @ rest["LeftFoot"]) - pos(mw @ rest["LeftLeg"])).length)
+    ciclo = frames[:-1] if len(frames) > 1 else frames
+    medio = {s: sum(swing(f, s) for f in ciclo) / len(ciclo) for s in ("Left", "Right")}
+    pie_medio = {s: sum((pos(cur[f, s + "Foot"]) for f in ciclo), Vector()) / len(ciclo) for s in ("Left", "Right")}
+    pie_piso = {s: min(pos(cur[f, s + "Foot"]).z for f in ciclo) for s in ("Left", "Right")}
+    zancada = cfg.get("zancada", 1.0)
+    lomo = dict(zip(("Spine02", "Spine01", "Spine"), cfg["lomo"]))
+    total = cfg["pelvis"] + sum(cfg["lomo"])
+    vuelve = total - cfg["mira"]        # lo que devuelven el cuello y la cabeza
+    tocados = {"Hips", "Spine02", "Spine01", "Spine", "neck", "Head"}
+    for s in ("Left", "Right"):
+        tocados |= {s + "Arm", s + "ForeArm", s + "UpLeg", s + "Leg", s + "Foot"}
+    last, antes, ahora = {}, 180.0, 180.0
+    for f in frames:
+        new = {}
+        ph = pos(cur[f, "Hips"])
+        for n in names:
+            p = parent[n]
+            if p is None:
+                m = cur[f, n].copy()
+                if n == "Hips":
+                    m = (Matrix.Translation(Vector((0.0, cfg["atras"] * leg, -cfg["baja"] * leg)))
+                         @ about(ph, cfg["pelvis"]) @ m)
+                new[n] = m
+                continue
+            m = new[p] @ cur[f, p].inverted() @ cur[f, n]       # lo que hereda de su padre
+            if n in lomo:
+                m = about(pos(m), lomo[n]) @ m
+            elif n == "neck":
+                m = about(pos(m), -0.35 * vuelve) @ m
+            elif n == "Head":
+                m = about(pos(m), -0.65 * vuelve) @ m
+            elif n in ("LeftArm", "RightArm"):
+                s = n[:-3]
+                m = about(pos(m), -cfg["cuelga"] * total - (cfg["vaiven"] - 1.0) * (swing(f, s) - medio[s])) @ m
+            elif n in ("LeftForeArm", "RightForeArm"):
+                s = n[:-7]              # (cuánto va adelante el brazo, ya agrandado: de -25 a 35 grados, de 0 a 1)
+                va = min(max((cfg["vaiven"] * (swing(f, s) - medio[s]) + 25.0) / 60.0, 0.0), 1.0)
+                va = va * va * (3.0 - 2.0 * va)
+                m = about(pos(m), -(cfg["codo"][0] + (cfg["codo"][1] - cfg["codo"][0]) * va)) @ m
+            new[n] = m
+        for s in ("Left", "Right"):
+            up, lo, ft = s + "UpLeg", s + "Leg", s + "Foot"
+            h0, k0, a0 = pos(cur[f, up]), pos(cur[f, lo]), pos(cur[f, ft])
+            h = pos(new[up])
+            a = a0.copy()
+            a.x = pie_medio[s].x + (a0.x - pie_medio[s].x) * zancada
+            a.y = pie_medio[s].y + (a0.y - pie_medio[s].y) * zancada
+            a.z = pie_piso[s] + (a0.z - pie_piso[s]) * zancada
+            a.x = ph.x + (a.x - ph.x) * cfg["ancho"]
+            l1, l2 = (k0 - h0).length, (a0 - k0).length
+            v = a - h
+            dist = min(v.length, (l1 + l2) * 0.999)
+            u = v.normalized()
+            a = h + u * dist              # (si no llega, el pie queda en la línea, lo más lejos que da la pierna)
+            polo = (k0 - h0) - (k0 - h0).project(a0 - h0) + frente * (0.35 * l1)
+            polo = (polo - polo.project(u)).normalized()
+            along = (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)
+            k = h + u * along + polo * math.sqrt(max(l1 * l1 - along * along, 0.0))
+            r1 = (k0 - h0).normalized().rotation_difference((k - h).normalized()).to_matrix().to_4x4()
+            r2 = (a0 - k0).normalized().rotation_difference((a - k).normalized()).to_matrix().to_4x4()
+            new[up] = Matrix.Translation(h) @ r1 @ cur[f, up].to_3x3().to_4x4()
+            new[lo] = Matrix.Translation(k) @ r2 @ cur[f, lo].to_3x3().to_4x4()
+            pie = cur[f, ft].copy()
+            pie.translation = a
+            new[ft] = pie
+            for n in names:             # lo que cuelga del pie (la punta) lo sigue
+                if parent[n] == ft:
+                    new[n] = new[ft] @ cur[f, ft].inverted() @ cur[f, n]
+            antes = min(antes, knee(h0, k0, a0))
+            ahora = min(ahora, knee(h, k, a))
+        want = {n: mwi @ new[n] for n in names}
+        for n in names:
+            if n not in tocados:
+                continue
+            p = parent[n]
+            if p is not None:
+                basis = (rest[p].inverted() @ rest[n]).inverted() @ (want[p].inverted() @ want[n])
+            else:
+                basis = rest[n].inverted() @ want[n]
+            q = basis.to_quaternion()
+            if n in last and last[n].dot(q) < 0.0:
+                q.negate()
+            last[n] = q
+            pb = arm.pose.bones[n]
+            pb.rotation_quaternion = q
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+            if p is None:
+                pb.location = basis.to_translation()
+                pb.keyframe_insert("location", frame=f)
+    arm.animation_data.action = was[0]
+    if was[1] is not None:
+        arm.animation_data.action_slot = was[1]
+    sc.frame_set(was[2])
+    return {"rodilla_antes": round(antes, 1), "rodilla_ahora": round(ahora, 1), "inclinacion": round(total, 1)}
+
+
 def in_place(arm, act, fps: float, flat: bool = False):
     """Si la acción avanza (la cadera termina lejos de donde empezó), le saca ese avance a velocidad pareja: queda
     en el lugar, como "correr", y conserva lo que la cadera sube, se ladea y se adelanta o se atrasa respecto de esa
@@ -3673,6 +3824,8 @@ def main():
         if name in CICLO:
             center(arm, act)
             print(f"{name}: ciclo cerrado (lo más que hubo que corregir en una curva: {close_cycle(act):.3f})")
+        if name in POSTURA and not os.environ.get("MP_SIN_POSTURA"):
+            print(f"{name}: postura de carrera:", race_pose(sc, arm, act, POSTURA[name]))
         acts.append(act)
         for o in new:
             bpy.data.objects.remove(o, do_unlink=True)
