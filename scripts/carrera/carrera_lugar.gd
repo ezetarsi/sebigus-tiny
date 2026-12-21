@@ -183,8 +183,24 @@ const RECETAS := {
 			["regalo", Vector3(-0.02, 0, -0.42), Vector3(0, 50, 0), 0.6, 0.62]],
 		"trineo_volador": [["pasa", Vector3(0, 0.34, 0), Vector3.ZERO, 0.8, 0.0]],
 	},
+	# El Parque (21/12/2026): los regalos, los árboles y las casitas de tres colores salen de un modelo cada uno (rosa
+	# como vino, turquesa y lila), y los dos globos aerostáticos, del mismo.
+	"parque": {
+		"regalo_0": [["regalo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
+		"regalo_1": [["regalo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.57]],
+		"regalo_2": [["regalo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.83]],
+		"arbol_0": [["arbol", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
+		"arbol_1": [["arbol", Vector3.ZERO, Vector3.ZERO, 1.0, 0.57]],
+		"arbol_2": [["arbol", Vector3.ZERO, Vector3.ZERO, 1.0, 0.83]],
+		"casita_0": [["casita", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
+		"casita_1": [["casita", Vector3.ZERO, Vector3.ZERO, 1.0, 0.57]],
+		"casita_2": [["casita", Vector3.ZERO, Vector3.ZERO, 1.0, 0.83]],
+		"globo_0": [["globo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
+		"globo_1": [["globo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
+	},
 }
 const NADAN := ["trineo_volador"]  ## las recetas que van con el material de lo que cruza el cielo (lugar_nada)
+const DERIVAN := ["globo_0", "globo_1"]  ## las que van a la deriva por el cielo (lugar_nada con `flota` en 2)
 
 var id := ""
 var datos: Dictionary
@@ -454,7 +470,8 @@ func poner_modelos() -> void:
 	for nombre: String in _a_mano:
 		var m: ArrayMesh = null
 		if recetas.has(nombre):
-			m = _armar_receta(recetas[nombre], mallas, texturas, nombre in NADAN)
+			m = _armar_receta(recetas[nombre], mallas, texturas, nombre in NADAN or nombre in DERIVAN,
+					2.0 if nombre in DERIVAN else 0.0)
 		elif mallas.has(nombre):
 			m = mallas[nombre]
 			m.surface_set_material(0, _mat_modelo(texturas.get(nombre), 0.0, false))
@@ -498,13 +515,15 @@ func pares() -> Dictionary:
 
 
 ## El material de un modelo: su textura, con el matiz corrido si es una variante de color.
-func _mat_modelo(textura: Texture2D, matiz: float, nada: bool) -> ShaderMaterial:
-	var clave := "%d/%.3f/%s" % [textura.get_instance_id() if textura != null else 0, matiz, nada]
+func _mat_modelo(textura: Texture2D, matiz: float, nada: bool, flota := 0.0) -> ShaderMaterial:
+	var clave := "%d/%.3f/%s/%.1f" % [textura.get_instance_id() if textura != null else 0, matiz, nada, flota]
 	if not _mats_modelos.has(clave):
 		# (una variante de color, con el matiz corrido, va menos saturada: el osito verde salía fluorescente)
 		var valores := {"con_textura": 1.0, "viveza": 1.1 if matiz == 0.0 else 0.82}
 		if nada:
 			valores.merge(datos.get("nada", {}))
+			if flota > 0.0:
+				valores["flota"] = flota
 		else:
 			valores["matiz"] = matiz
 		var m := _mat("res://scripts/carrera/lugar_nada.gdshader" if nada else "res://scripts/carrera/lugar_cosa.gdshader", valores)
@@ -515,14 +534,14 @@ func _mat_modelo(textura: Texture2D, matiz: float, nada: bool) -> ShaderMaterial
 
 ## Una pieza hecha con copias de modelos (ver RECETAS): cada copia movida, girada y a su tamaño; las del mismo modelo
 ## y el mismo matiz van juntas en una superficie.
-func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, nada: bool) -> ArrayMesh:
+func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, nada: bool, flota := 0.0) -> ArrayMesh:
 	var grupos := {}  # material -> los datos juntos: [vértices, normales, uv, índices]
 	for copia: Array in receta:
 		var modelo := String(copia[0])
 		if not mallas.has(modelo):
 			return null
 		var a: Array = (mallas[modelo] as ArrayMesh).surface_get_arrays(0)
-		var material := _mat_modelo(texturas.get(modelo), float(copia[4]), nada)
+		var material := _mat_modelo(texturas.get(modelo), float(copia[4]), nada, flota)
 		if not grupos.has(material):
 			grupos[material] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
 		var g: Array = grupos[material]

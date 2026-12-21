@@ -1824,8 +1824,21 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         vino con un paisaje de fondo, y 600 los 20 modelos); salió todo a la primera salvo esa imagen. **Quedan 1.244
         (1.211 del mes + 33 fijos).** `BUDGET` de `meshy_escena.py`: 2.817, completo. Lámina de las imágenes:
         `docs/carrera_parque_disenos.jpg`. Los modelos están en `art_source/carrera/parque/<cosa>/modelo.glb`
-        (**solo en esta PC**); **falta llevarlos al juego** (medidas en `LUGARES_COSAS`, `--lugares`, importar,
-        `tiene_modelos` y las recetas de las variantes de color). Lo que sigue, a decidir con él porque no alcanza:
+        (**solo en esta PC**). **Ya están en el juego 18 de los 20** (en la PC; sin compilar ni medir en el
+        celular): `LUGARES_COSAS["parque"]` con las medidas de las piezas armadas a mano (`medidas_piezas.json`
+        ahora las trae), `assets/carrera/parque/`, y en `CarreraLugar.RECETAS["parque"]` las variantes: regalos,
+        árboles y casitas en rosa (como vino), turquesa (matiz 0,57) y lila (0,83), y los dos globos aerostáticos
+        del mismo modelo, a la deriva (`DERIVAN`). La torre vino angosta y con la estrella de costado: va estirada
+        1,15 y girada -35°. Las mariposas siguen armadas a mano. **Los banderines y el arco de la llegada no se
+        usan todavía:** los arma `CarreraMundo` para todos los lugares (el arco del modelo es más angosto que el
+        camino: habría que estirarlo). Comparación pieza por pieza: `docs/carrera_parque_modelos_antes_ahora.jpg`.
+        **Ojo, pesa:** con los modelos el Parque dibuja 1.465 mil triángulos a la vista y 986 mil en las sombras
+        (armado a mano, 770 y 560; Dulces, 1.300 y 920, que en su celular va a 20,5 ms por cuadro) y 689 MB de
+        texturas en la PC (255 de base). Es Fácil, el primer nivel: **antes de darle una build hay que medirlo en
+        el celular** y, casi seguro, bajarle triángulos: niveles de detalle en los modelos (hoy se importan sin, y
+        las piezas de receta se arman en el juego), que lo de lejos no haga sombra, o menos decorado. En las
+        variantes, el matiz corre todos los colores (el árbol turquesa queda con el tronco azul).
+        Lo que sigue, a decidir con él porque no alcanza:
         rollers (unos 100), Bosque y Show (1.014) y dejar el Mar para la renovación; las descripciones de Bosque,
         Show y Mar todavía no están escritas en `COSAS`.
       - **Sombras de la Carrera (hecho en la PC; sin compilar ni medir en el celular).** Qué era: en el celular Godot

@@ -1494,6 +1494,19 @@ LUGARES_COSAS = {
         "arbol": {"alto": 3.5}, "reno": {"alto": 2.0}, "santa": {"alto": 2.05}, "pino": {"alto": 2.8},
         "farol": {"alto": 2.3}, "casita": {"alto": 2.9}, "iglu": {"ancho": 2.6}, "isla": {"alto": 2.2},
     },
+    # El Parque (21/12/2026): igual, con las medidas de sus piezas armadas a mano. Las variantes de color (regalo,
+    # árbol, casita, globo aerostático) salen del mismo modelo en el juego (CarreraLugar.RECETAS). Los banderines y
+    # el arco de la llegada (que arma CarreraMundo para todos los lugares) todavía no se usan.
+    "parque": {
+        "regalo": {"alto": 1.44, "max_ancho": 1.42}, "torre": {"alto": 2.04, "max_ancho": 1.42, "estira": (1.15, 1.0, 1.15), "gira": -35},  # (girada: la estrella del cubo de abajo quedaba de costado)
+        "valla": {"alto": 0.68, "estira": (1.3, 1.0, 1.0)}, "rodante": {"ancho": 1.0},
+        "pasa": {"ancho": 5.0, "piso": -0.54},
+        "arbol": {"alto": 3.06}, "pino": {"alto": 2.63}, "casita": {"alto": 2.85}, "arbusto": {"ancho": 1.63},
+        "globos": {"alto": 2.55}, "banco": {"ancho": 1.3}, "farol": {"alto": 2.42}, "fuente": {"ancho": 2.3},
+        "flores": {"ancho": 0.74}, "molinete": {"alto": 1.92}, "calesita": {"alto": 3.62},
+        "glorieta": {"alto": 3.43},
+        "globo": {"alto": 3.05, "piso": -0.63},  # (va por el cielo: el origen, donde lo tenía la pieza armada a mano)
+    },
 }
 
 
