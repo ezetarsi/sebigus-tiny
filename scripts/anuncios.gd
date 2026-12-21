@@ -11,12 +11,20 @@ class_name Anuncios
 ##    quiere, sin reloj, sin cuenta regresiva y sin que Tiny lo pida.
 ## Todos los jugadores se tratan como chicos (no hace falta preguntar la edad para esto).
 ##
-## **Hoy no hay red de anuncios en el APK:** falta el plugin de Android con el SDK de anuncios (bajarlo necesita el OK
-## de Ezequiel, y la cuenta de AdMob la crea él). Mientras tanto `disponible()` da falso en el celular y en el juego no
-## aparece nada. En la PC, el simulacro de prueba: --anuncios=simulado (el anuncio dura 2,5 s y da el premio),
+## **La red de anuncios (desde el 21/12/2026, con el OK de Ezequiel: "Ok para el SDK"):** la biblioteca de anuncios
+## de Google (AdMob), por el plugin de Android propio "TinyAnuncios" (tools/tiny_android). Se inicia recién al entrar a
+## la Carrera (`arrancar()`), con todos los jugadores tratados como chicos, y deja un anuncio cargado; después de
+## cada uno carga el siguiente. Mientras Ezequiel no tenga su cuenta de AdMob van los ids de prueba de Google
+## (anuncios de prueba, que no pagan): el de la app, en la exportación (addons/tiny_android/export_plugin.gd), y el
+## del anuncio, acá (`UNIDAD`).
+## En la PC, el simulacro de prueba: --anuncios=simulado (el anuncio dura 2,5 s y da el premio),
 ## --anuncios=simulado,cierra (se cierra antes: sin premio) y --anuncios=simulado,nada (no hay anuncio para mostrar).
+## En las capturas de prueba (--shot) la biblioteca no se inicia.
 
-const PLUGIN := "TinyAnuncios"  ## el plugin de Android (todavía no existe)
+const PLUGIN := "TinyAnuncios"  ## el plugin de Android propio (tools/tiny_android)
+## El id del anuncio recompensado en AdMob ("ca-app-pub-.../..."): lo da la cuenta de AdMob. Vacío = el de prueba.
+const UNIDAD := ""
+const UNIDAD_DE_PRUEBA := "ca-app-pub-3940256099942544/5224354917"  ## el de los anuncios de prueba de Google
 
 
 static func _prueba() -> PackedStringArray:
@@ -27,14 +35,37 @@ static func _simulado() -> bool:
 	return "simulado" in _prueba()
 
 
+## El plugin de Android ya iniciado (null: todavía no, o no está en este APK). Va en Game.recuerdos y no en una
+## `static var` de este script (ver CLAUDE.md, build 0.23.0).
+static func _plugin() -> Object:
+	return Game.recuerdos.get("anuncios")
+
+
+## Inicia la red de anuncios, una vez (lo llama la Carrera al entrar): deja un anuncio cargándose.
+static func arrancar() -> void:
+	if _simulado() or _plugin() != null or Game.args.has("shot") or not Engine.has_singleton(PLUGIN):
+		return
+	var p := Engine.get_singleton(PLUGIN)
+	Game.recuerdos["anuncios"] = p
+	p.connect("cerrado", _cerrado)
+	if OS.is_debug_build():
+		p.connect("listo", func(hay_uno: bool) -> void:
+			print("anuncios: ", "hay uno listo" if hay_uno else "no hay anuncio para mostrar"))
+		print("anuncios: plugin iniciado · anuncio ", "de prueba" if UNIDAD == "" else "propio")
+	p.call("iniciar", UNIDAD if UNIDAD != "" else UNIDAD_DE_PRUEBA)
+
+
 ## Si en este celular se pueden mostrar anuncios (o está el simulacro de prueba).
 static func disponible() -> bool:
-	return _simulado()
+	return _simulado() or _plugin() != null
 
 
 ## Si hay un anuncio listo para mostrar ahora mismo: solo entonces se ofrece el botón (nunca un botón que no anda).
 static func hay() -> bool:
-	return disponible() and not ("nada" in _prueba())
+	if _simulado():
+		return not ("nada" in _prueba())
+	var p := _plugin()
+	return p != null and bool(p.call("hay"))
 
 
 ## Muestra el anuncio por encima de `sobre` y, cuando se cierra, llama a `al_volver` con si se lo miró entero (solo
@@ -43,10 +74,22 @@ static func ver(sobre: Control, al_volver: Callable) -> void:
 	if not hay():
 		al_volver.call(false)
 		return
+	if not _simulado():  # el de verdad: se abre encima del juego y avisa al cerrarse (_cerrado)
+		Game.recuerdos["anuncios_vuelve"] = al_volver
+		_plugin().call("mostrar")
+		return
 	var a := Simulado.new()
 	a.se_cierra_antes = "cierra" in _prueba()
 	a.termino.connect(al_volver, CONNECT_ONE_SHOT)
 	sobre.add_child(a)
+
+
+## El anuncio de verdad se cerró: `gano` = se lo miró entero.
+static func _cerrado(gano: bool) -> void:
+	var vuelve: Callable = Game.recuerdos.get("anuncios_vuelve", Callable())
+	Game.recuerdos.erase("anuncios_vuelve")
+	if vuelve.is_valid():
+		vuelve.call_deferred(gano)
 
 
 ## El anuncio de mentira de las pruebas: una pantalla oscura que dice que es de prueba, con una barrita que avanza y

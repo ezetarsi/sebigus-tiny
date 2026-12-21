@@ -22,7 +22,8 @@ GODOT_AAR = os.path.join(RAIZ, "android", "build", "libs", "debug", "godot-lib.t
 GMS = os.path.join(os.path.expanduser("~"), ".gradle", "caches", "modules-2", "files-2.1", "com.google.android.gms")
 # biblioteca -> versión (las que resolvió Gradle para el juego: ver android/build, `gradlew dependencies`)
 BIBLIOTECAS = {"play-services-games-v2": "21.0.0", "play-services-tasks": "18.2.1", "play-services-basement": "18.10.0",
-               "play-services-base": "18.5.0"}
+               "play-services-base": "18.5.0",
+               "play-services-ads-api": "25.6.0"}  # (las clases de los anuncios que usa TinyAnuncios)
 
 
 def clases(aar, carpeta, nombre):

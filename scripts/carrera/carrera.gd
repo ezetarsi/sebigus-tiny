@@ -161,6 +161,7 @@ var _cuenta_t := 0.0   ## (prueba, --cuenta) segundos desde la última vez que s
 ## parque; otro tercio, cargar el conjunto elegido; el resto, crear a Tiny y los carteles).
 func _ready() -> void:
 	Game.mark("carrera: empieza")
+	Anuncios.arrancar()  # (la red de anuncios se inicia recién acá, y deja uno cargándose para el final de la carrera)
 	set_process(false)  # (hasta que Tiny esté en la vista: ver _armar_tiny)
 	cielo = Cielo.new()
 	add_child(cielo)

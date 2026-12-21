@@ -21,6 +21,14 @@ class Ajustes extends EditorExportPlugin:
 	const OPCION_ID := "tiny_android/play_games_id"
 	## La biblioteca de Google para Play Games (la baja Gradle).
 	const PLAY_GAMES := "com.google.android.gms:play-services-games-v2:21.0.0"
+	## La biblioteca de anuncios de Google (AdMob; la baja Gradle). OK de Ezequiel del 21/12/2026: "Ok para el SDK".
+	## Es la que figura en la lista de redes autocertificadas para Familias ("play-services-ads" 19.0.0 o más).
+	const ANUNCIOS := "com.google.android.gms:play-services-ads:25.6.0"
+	## La opción del preset con el id de la app en AdMob (lo da la cuenta de AdMob, que crea Ezequiel). Mientras no
+	## haya cuenta va el id de muestra de Google, el de los anuncios de prueba: sin esa marca en el manifiesto la app
+	## no arranca ("Missing application ID").
+	const OPCION_ADMOB := "tiny_android/admob_app_id"
+	const ADMOB_DE_MUESTRA := "ca-app-pub-3940256099942544~3347511713"
 
 	func _get_name() -> String:
 		return "TinyAndroid"
@@ -35,6 +43,10 @@ class Ajustes extends EditorExportPlugin:
 			"option": {"name": OPCION_ID, "type": TYPE_STRING, "hint": PROPERTY_HINT_NONE,
 				"hint_string": "El id del juego en Play Games Services (Play Console)."},
 			"default_value": "0",
+		}, {
+			"option": {"name": OPCION_ADMOB, "type": TYPE_STRING, "hint": PROPERTY_HINT_NONE,
+				"hint_string": "El id de la app en AdMob (ca-app-pub-...~...). Vacío: el de muestra de Google."},
+			"default_value": "",
 		}]
 
 	## El id del juego va en un recurso de texto de Android (así lo pide Play Games: la marca APP_ID del manifiesto
@@ -59,7 +71,7 @@ class Ajustes extends EditorExportPlugin:
 	func _get_android_dependencies(platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
 		if not _supports_platform(platform):
 			return PackedStringArray()
-		return PackedStringArray([PLAY_GAMES])
+		return PackedStringArray([PLAY_GAMES, ANUNCIOS])
 
 	## Tres cosas en el manifiesto:
 	## 1. Sacar el componente de Play Games que arranca solo. La biblioteca de Google (play-services-games-v2) suma
@@ -78,4 +90,27 @@ class Ajustes extends EditorExportPlugin:
 			+ '<meta-data android:name="com.google.android.gms.games.APP_ID" '
 			+ 'android:value="@string/game_services_project_id" />'
 			+ '<meta-data android:name="org.godotengine.plugin.v2.TinyPlayGames" '
-			+ 'android:value="ar.com.sebigus.tiny.TinyPlayGames" />')
+			+ 'android:value="ar.com.sebigus.tiny.TinyPlayGames" />'
+			# 4. El id de la app en AdMob, que la biblioteca de anuncios lee al arrancar.
+			+ '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="%s" />' % _admob()
+			# 5. Que la biblioteca de anuncios no mande nada al abrir la app: recién cuando el juego la inicia
+			#    (TinyAnuncios.iniciar, con el trato de chicos ya puesto).
+			+ '<meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true" />'
+			# 6. Registrar el plugin de los anuncios.
+			+ '<meta-data android:name="org.godotengine.plugin.v2.TinyAnuncios" '
+			+ 'android:value="ar.com.sebigus.tiny.TinyAnuncios" />')
+
+	func _admob() -> String:
+		var id := String(get_option(OPCION_ADMOB)).strip_edges()
+		return id if id != "" else ADMOB_DE_MUESTRA
+
+	## En la raíz del manifiesto: sacar el permiso del identificador de publicidad, que la biblioteca de anuncios
+	## suma por su cuenta. En este juego todos los jugadores se tratan como chicos, y a un chico (o a quien no dijo
+	## su edad) no se le puede transmitir ese identificador (política de Familias de Google Play).
+	func _get_android_manifest_element_contents(platform: EditorExportPlatform, _debug: bool) -> String:
+		if not _supports_platform(platform):
+			return ""
+		return ('<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />'
+			+ '<uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />'
+			+ '<uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />'
+			+ '<uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove" />')
