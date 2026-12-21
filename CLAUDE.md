@@ -1794,6 +1794,40 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
+- [ ] **Monetizar la app (21/12/2026, sin decidir).** Ezequiel: "Quiero que moneticemos la app". Choca con la
+      regla de diseño ("sin publicidad ni compras") y con lo ya preparado para Play (`docs/play/ficha.md` dice gratis,
+      sin anuncios ni compras; `privacidad.md`, que no recopila nada): según lo que elija se cambian la regla, la
+      ficha, la política y las declaraciones. No se tocó el juego ni la ficha. Leído ese día en la ayuda de Play
+      Console (support.google.com/googleplay/android-developer):
+      - **Precio** (answer/6334373): "Once your app has been offered for free, the app can't be changed to paid"; de
+        paga a gratis sí. Es lo único que hay que decidir antes de publicar. Compras y anuncios se pueden sumar en
+        una versión posterior (lo de las compras no lo dice la página: es lo habitual).
+      - **Cobrar:** hace falta un perfil de pagos (lo carga Sebigus: datos fiscales y bancarios). Argentina admite
+        registro de comercios, moneda USD (answer/9306917). Comisión fuera de EE.UU., Europa, Reino Unido, Australia
+        y Japón (answer/112622): 15 % del primer millón de dólares por año para quien está inscripto en ese nivel,
+        30 % después; la página no da la tarifa de quien no se inscribe. El esquema nuevo (10 % más 5 % de cobro)
+        llega al resto del mundo el 30/09/2027 (answer/16954621).
+      - **Anuncios a chicos** (Familias, answer/9893335): solo con SDK de anuncios autocertificados para Familias,
+        sin anuncios por intereses ni remarketing, con pantalla de edad neutral si el público es mixto (ya existe:
+        `Edad`); nada a pantalla completa sin cierre claro, nada al abrir la app, los recompensados que interrumpen
+        se cierran a los 5 s, no más de un banner o video por pantalla, y no se transmite el identificador de
+        publicidad de chicos ni de quien no dijo su edad.
+      - **Compras dentro de la app:** la política de Familias no las prohíbe ni exige pantalla para grandes. Prohíbe
+        "shocking or emotionally manipulative tactics to encourage ads viewing or in-app purchases", no distinguir
+        las monedas del juego de la plata de verdad, y avisa que puede rechazar "overly aggressive commercial
+        tactics"; recomienda avisarles a quienes ya juegan si se empieza a usar anuncios o compras.
+      - **Mostrar las muñecas** (promoción propia): cuenta como contenido comercial; tiene que distinguirse del
+        contenido del juego.
+      - **Un código en la caja de la muñeca que desbloquea su look:** las páginas de pagos (answer/9858738 y
+        10281818) no tratan el caso. Dicen: lo digital que se cobra dentro de la app va por la facturación de Play;
+        esa facturación no se usa para bienes físicos; la app no puede llevar a otro medio de pago para contenido
+        digital. **Antes de imprimir códigos en un envase, preguntarle a soporte de políticas de Play.** Para iOS
+        (de memoria, sin leer ese día): Apple no deja desbloquear con códigos propios salvo que sea con un producto
+        físico y exista además la compra dentro de la app; en la categoría Niños, compras y enlaces van detrás de
+        una pantalla para grandes y casi no se admiten anuncios de terceros. Verificarlo cuando toque iOS.
+      Lo que le propuse: gratis y sin anuncios, una parte abierta y el resto con una compra única (sin monedas ni
+      compras repetidas) detrás de una pantalla para grandes; los códigos de las muñecas, después y con la
+      respuesta de Google. Alternativas que le nombré: anuncios, app paga. Esperando su respuesta.
 - [ ] **Build 0.26.3 (17/12/2026, código 59): el primer paquete de release para Google Play,
       `build/Tiny-0.26.3-sin-firmar.aab` (193,5 MB), y el material de la ficha.** No hay APK de prueba de esta
       versión: en el celular sigue la 0.26.2. En el juego no cambia nada a la vista: solo se sumó la opción de
