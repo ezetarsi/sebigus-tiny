@@ -34,6 +34,24 @@ Primero Android; iOS cuando la versión de Android esté aprobada.
   pantalla de edad neutral y nunca hace falta para jugar. **Pedir lo mínimo** (Ezequiel, ese día: "poner la
   fecha completa de nacimiento suena invasivo"): nunca el día de nacimiento, y de lo que se pregunta se guarda
   solo el resultado.
+- **Gratis, con anuncios que el jugador elige mirar, y tablas con todos y con amigos** (Ezequiel, 21/12/2026,
+  después de pedir "Quiero que moneticemos la app" y de ver las opciones: "La app gratis, pero podríamos poner
+  anuncios en diferentes partes como en el de carreras cuando el jugador pierde, que pueda ver un anuncio para
+  retomar la carrera. Además quiero que haya una tabla de resultados donde estén todos los jugadores y otra tabla
+  para competir con amigos/as"). Reemplaza el "sin publicidad" de la regla de arriba; **sigue sin compras** y sin
+  pedir datos. Yo le había recomendado una compra única: eligió anuncios; no volver a proponérsela salvo que la
+  traiga él. Cómo se aplica (lo que no es cita suya es decisión mía, y se puede cambiar):
+  - Solo anuncios que se eligen: un botón que se toca si se quiere y da algo a cambio. Nada de carteles fijos, nada
+    que aparezca solo entre pantallas, nada al abrir el juego. Si él pide otro formato, se revisa contra la política.
+  - Sin apurar: sin reloj, sin cuenta regresiva y sin que Tiny lo pida (la política de Familias prohíbe "shocking or
+    emotionally manipulative tactics to encourage ads viewing").
+  - El botón solo aparece si hay un anuncio listo; si no, el juego se ve como siempre.
+  - Red de anuncios: la de Google (AdMob), que está en la lista de autocertificadas para Familias
+    (`play-services-ads` 19.0.0 o más); todos los jugadores se tratan como chicos (cada pedido con tratamiento
+    `CHILD` y contenido `G`), sin anuncios por intereses. La cuenta de AdMob la crea él; bajar el SDK necesita su OK.
+  - Las tablas son las de Play Games (cada tabla trae la vista pública y la de amigos): solo para quien pasa la
+    pantalla de edad como grande. Los menores de 13 no entran: para ellos haría falta una tabla propia, sin decidir.
+  Ver Estado, "Monetizar la app", y `docs/play/tablas.md`.
 - **Maquillaje: nunca la ropa blanca y nada marcado sobre Tiny** (Ezequiel, 02/12/2026, al ver la 0.23.0 en su
   celular: "Nunca ofrecer el skin base de tiny (ropa blanca) y no marcar con un circulo en la cara o pelo lo que hay
   que pintar, ya el maquillaje y su logo es bastante (o tiene que ser) claro"). El conjunto base (`deportiva`: su top
@@ -259,6 +277,7 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
 | `scripts/game.gd` | Autoload `Game`: cambio de pantalla (`go`, `fade_to`, `heart_to` con el corazón), carga por adelantado (`warm_up`), botón Atrás de Android, opciones de prueba, `mark()` (tiempos, solo en versiones de prueba); `recuerdos` (lo que una pantalla guarda mientras el juego está abierto, como la bolsa de las Tiny del Maquillaje: ahí y no en una `static var` de su script, ver la build 0.23.0) |
 | `scripts/sfx.gd` | Autoload `Sfx`: efectos, voz y música |
 | `scripts/ranking.gd` | `Ranking`: competir con otros jugadores (las tablas de Google Play Games), solo para quien pasó la pantalla de edad como grande. **El servicio es un plugin de Android propio, `TinyPlayGames`** (desde la 0.17.1; `Ranking` le habla directo, `_play`: `iniciar`, `entrar`, `mandar`, `abrirTablas` y la señal `sesion`), pero `disponible()` da falso mientras `TABLAS` no tenga ningún id: el plugin está en el APK y no se inicia nunca, y en el juego no aparece nada de esto. En la PC, el simulacro de prueba (`--ranking=simulado`). `TABLAS` = el id de cada una de las 13 tablas (vacíos hasta crearlas en Play Console). Guarda en `user://ranking.cfg` solo si se contestó como grande o no. `Game` llama a `Ranking.arrancar()` al abrir: el servicio se inicia solo si ya se contestó como grande. `scripts/ui/edad.gd` (`Edad`: la pantalla de edad neutral; `PREGUNTA` = "anios", cuántos años tenés, o "mes_anio") y `scripts/ui/records_panel.gd` (`RecordsPanel`: "mis récords", el cartel que abre el trofeo del home; su botón del mundo solo aparece si `Ranking.ofrecer()`) |
+| `scripts/anuncios.gd` | `Anuncios` (desde el 21/12/2026): los anuncios que el jugador elige mirar. `disponible()`, `hay()` (hay uno listo ahora: solo entonces se ofrece el botón) y `ver(sobre, al_volver)`, que llama a `al_volver(gano)` cuando el anuncio se cierra (`gano` = se lo miró entero). **Hoy solo existe el simulacro de la PC** (`Anuncios.Simulado`: `--anuncios=simulado`, el anuncio dura 2,5 s y da el premio; `simulado,cierra` se cierra antes, sin premio; `simulado,nada` no hay anuncio): en el celular `disponible()` da falso y no aparece nada, hasta que exista el plugin de Android `TinyAnuncios` con el SDK de anuncios de Google (falta el OK de Ezequiel para bajarlo y su cuenta de AdMob). Sin `static var`. Primer uso: la Carrera, al quedarse sin vidas (`carrera.gd`: `fin_seguir`, el botón redondo rosa con el ícono `video` y un corazón; `_pedir_seguir`, `_seguir`; `VIDAS_AL_SEGUIR`, `SEGUIR_INMUNE`; `CarreraTiny.retomar()`); prueba: `--level=0 --autoplay=2 --anuncios=simulado --seguir` (`--seguir` toca el botón con un toque de verdad cuando aparece). Scratchpad `anuncios/t.sh <nombre> <espera> <opciones>` |
 | `scripts/records.gd` | `Records`: los mejores tiempos del Memotest y del Rompecabezas por dificultad (`user://records.cfg`; las pruebas no lo escriben). `scripts/ui/marcador.gd` (`Marcador`) los muestra al terminar: el reloj con el tiempo y la coronita con el récord |
 | `scripts/splash.gd` | Pantalla de inicio: logo con brillo, destellos y barrita de carga mientras precarga el menú. Arranca igual que `assets/brand/boot_splash.png` (imagen de arranque de Godot, modo "cubrir"); si se mueve el logo, cambiar también `SPLASH_LOGO` en `build_assets.py` |
 | `scripts/ui/` | Estilos (`UI`: `ficha()` = ficha de gelatina como las miniaturas del home, `level_tile()` y `level_grid()` = las fichas de los niveles de a dos, `volver()` = el botón de volver de arriba a la izquierda, `pieza()` y `draw_pieza()` = los dibujitos de caramelo), fondo, `Overlay` (cartel: una ficha blanca), `IconButton` (botón redondo con el ícono blanco), `Festejo` (el final del Memotest: Tiny en 3D festejando, el marcador y los tres botones, sin cartel; el del Rompecabezas es `Final`, en `puzzle.gd`: la imagen armada grande con brillitos y después los botones), `Fx` (confeti), dibujos (`Doodles`: hoy solo los usan las herramientas del Maquillaje). `GridIcon` y las muñecas animadas (`DollShowcase`) quedaron sin usar |
@@ -1794,10 +1813,11 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
-- [ ] **Monetizar la app (21/12/2026, sin decidir).** Ezequiel: "Quiero que moneticemos la app". Choca con la
+- [ ] **Monetizar la app (21/12/2026): gratis, con anuncios que se eligen mirar, y tablas con todos y con amigos
+      (decidido ese día: ver Reglas). Hecha la parte del juego del primer anuncio, con un anuncio simulado; falta la
+      red de anuncios de verdad.** Ezequiel: "Quiero que moneticemos la app". Chocaba con la
       regla de diseño ("sin publicidad ni compras") y con lo ya preparado para Play (`docs/play/ficha.md` dice gratis,
-      sin anuncios ni compras; `privacidad.md`, que no recopila nada): según lo que elija se cambian la regla, la
-      ficha, la política y las declaraciones. No se tocó el juego ni la ficha. Leído ese día en la ayuda de Play
+      sin anuncios ni compras; `privacidad.md`, que no recopila nada). Leído ese día en la ayuda de Play
       Console (support.google.com/googleplay/android-developer):
       - **Precio** (answer/6334373): "Once your app has been offered for free, the app can't be changed to paid"; de
         paga a gratis sí. Es lo único que hay que decidir antes de publicar. Compras y anuncios se pueden sumar en
@@ -1827,7 +1847,39 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         una pantalla para grandes y casi no se admiten anuncios de terceros. Verificarlo cuando toque iOS.
       Lo que le propuse: gratis y sin anuncios, una parte abierta y el resto con una compra única (sin monedas ni
       compras repetidas) detrás de una pantalla para grandes; los códigos de las muñecas, después y con la
-      respuesta de Google. Alternativas que le nombré: anuncios, app paga. Esperando su respuesta.
+      respuesta de Google. Alternativas que le nombré: anuncios, app paga. **Eligió anuncios** (ver Reglas).
+      - **Más leído ese día, para los anuncios y las tablas.** AdMob está en la lista de redes autocertificadas para
+        Familias (answer/9283445: `com.google.android.gms play-services-ads`, "19.0.0 or later"); hay que poner en
+        cada pedido el tratamiento de edad `CHILD` y `max_ad_content_rating` en `G` (support.google.com/admob/
+        answer/6223431) y usar la red certificada "when serving ads to children or users of unknown age": tratando a
+        todos como chicos no hace falta preguntar la edad para los anuncios (lectura mía). Familias, punto 5: una app
+        para chicos y grandes no puede usar APIs no aprobadas para chicos "unless they are used behind a neutral age
+        screen or implemented in a way that does not result in the collection of data from children" (por eso Play
+        Games va detrás de `Edad`); punto 7, funciones sociales: hace falta "a method for adults to manage social
+        features for child users" y una acción de un adulto antes de que un chico intercambie datos personales.
+        Play Games (developer.android.com/games/pgs/leaderboards): cada tabla tiene la vista "public" (quienes
+        comparten su actividad) y la "social" (sus amigos); hasta 70 tablas; el orden queda fijo al publicarla; las
+        de tiempo, en milésimas; protección contra trampas activada en las nuevas. Las páginas no dicen si la
+        pantalla de tablas de Google muestra las dos vistas ni nada sobre cuentas de chicos: se ve al probar.
+      - **Hecho (sin compilar ni instalar: en el celular no cambia nada, porque ahí todavía no hay anuncios):**
+        `Anuncios` con su simulacro y, en la Carrera, "mirar un anuncio y seguir" (ver la tabla, `scripts/
+        anuncios.gd`). Al quedarse sin vidas, el cartel suma un botón redondo rosa (la pantalla con el triángulo de
+        reproducir y un corazón en la esquina; ícono nuevo `video` en `ui_kit.py`); si se mira el anuncio entero,
+        Tiny gira otra vez de espaldas y retoma donde quedó, con sus moneditas y sus puntos, las tres vidas y 1,6 s
+        sin chocar; una vez por carrera; si se cierra antes, no retoma y el botón sigue ahí. Lámina:
+        `docs/carrera_seguir_con_anuncio.jpg`. Probado en la PC (20:9, Fácil con el piloto que no hace nada): el
+        camino entero con un toque de verdad en el botón (pierde a los 77 m, sigue con 3 vidas, pierde de nuevo a
+        los 189 m y ya no se ofrece), cerrando el anuncio antes, sin anuncio para mostrar, sin la opción (el cartel
+        de siempre) y el modo libre. Sin errores; CPU entre 28 y 55 %. De paso: las flechitas de ayuda dejaban un
+        fantasma tenue al esconderse (`Pista` no dibujaba el cuadro en que llegaban a cero); corregido.
+      - **Las tablas:** el juego ya las tenía (`Ranking`, el botón del mundo). Falta lo de Play Console, que es de
+        Ezequiel: guía en `docs/play/tablas.md` (las 13 tablas con su nombre, formato y orden).
+      - **Falta.** De Ezequiel: el OK para bajar el SDK de anuncios de Google (`play-services-ads`, lo baja Gradle),
+        crear la cuenta de AdMob (da el id de la app y el de cada anuncio) y configurar Play Games. De mi lado, con
+        eso: el plugin de Android `TinyAnuncios` (se puede armar y probar en su celular con los ids de prueba
+        públicos de Google antes de que tenga cuenta), la política de privacidad nueva y los cambios de la ficha
+        (ver `docs/play/ficha.md`, "Lo que cambia"). Preguntado: en qué otros lugares quiere anuncios, y qué hacer
+        con las tablas para los menores de 13 (no entran en Play Games).
 - [ ] **Build 0.26.3 (17/12/2026, código 59): el primer paquete de release para Google Play,
       `build/Tiny-0.26.3-sin-firmar.aab` (193,5 MB), y el material de la ficha.** No hay APK de prueba de esta
       versión: en el celular sigue la 0.26.2. En el juego no cambia nada a la vista: solo se sumó la opción de

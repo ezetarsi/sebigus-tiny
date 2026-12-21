@@ -438,6 +438,19 @@ func descansar() -> void:
 	tw.tween_property(_giro, "position:y", 0.0, 0.2)
 
 
+## Vuelve a la carrera después de haberse quedado sin vidas (se miró un anuncio para seguir): gira otra vez de
+## espaldas, en su carril, y espera la largada. Hasta que a_correr() la suelta no cambia de carril ni salta.
+func retomar() -> void:
+	_festeja = true  # (así avanzar() no la da vuelta de golpe: gira con el tween)
+	saltando = false
+	_fin_desliza()
+	pies = 0.0
+	anim.speed_scale = 1.0
+	anim.play("espera", 0.25)
+	var tw := create_tween()
+	tw.tween_property(_giro, "rotation", Vector3(0, PI, 0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 ## Llegó: se da vuelta hacia la cámara y festeja.
 func festejar() -> void:
 	_festeja = true

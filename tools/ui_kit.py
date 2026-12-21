@@ -373,6 +373,10 @@ def iconos():
     t = Trazo()   # ok: un tilde gordo
     t.linea([(-0.72, 0.06), (-0.22, 0.56), (0.76, -0.5)], 0.34)
     out["ok"] = t.listo(1.0)
+    t = Trazo()   # video: una pantalla con el triángulo de reproducir (mirar un anuncio para seguir, 21/12/2026)
+    t.rect(-0.96, -0.7, 0.96, 0.7, 0.26)
+    t.poly([(-0.27, -0.4), (0.46, 0.0), (-0.27, 0.4)], fill=0)
+    out["video"] = t.listo(1.2)
     out.update(iconos_maquillaje())
     for nombre, im in out.items():
         guardar(im, f"icono_{nombre}.png")

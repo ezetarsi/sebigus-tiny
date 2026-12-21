@@ -35,6 +35,12 @@ const LEVELS := [
 		"monedas": {"cada": 18.0, "margen": 0.45, "arcos": 0.3, "dificiles": 0.2, "trampas": 0.12}},
 ]
 const VIDAS := 3               ## cuántas veces se puede chocar
+## Mirar un anuncio para seguir (Ezequiel, 21/12/2026: "cuando el jugador pierde, que pueda ver un anuncio para
+## retomar la carrera"). Decisiones mías, que se pueden cambiar: una sola vez por carrera; vuelve con todas las vidas
+## (mirar un anuncio entero para volver con una sola y perder a los tres segundos sería un castigo); arranca de parada
+## y los primeros instantes no choca. El botón solo aparece si hay un anuncio listo (Anuncios.hay()).
+const VIDAS_AL_SEGUIR := VIDAS
+const SEGUIR_INMUNE := 1.6     ## segundos sin chocar al retomar
 const PUNTOS_MONEDA := 10
 const PUNTOS_LLEGAR := 200
 const PUNTOS_VIDA := 100       ## por cada vida que queda al llegar
@@ -90,6 +96,9 @@ var fin_panel: Control
 var fin_estrellas: Estrellas
 var fin_monedas: Label
 var fin_sigue: IconButton  ## "el nivel que sigue": no va en el último (repetiría el mismo) ni si no se llegó
+var fin_seguir: IconButton ## "mirar un anuncio y seguir": solo sin vidas, una vez por carrera y si hay anuncio
+var _siguio := false       ## ya se retomó esta carrera con un anuncio
+var _viendo := false       ## hay un anuncio en pantalla
 var vidas_ui: Vidas
 var fin_vidas: Vidas
 var fin_puntos: Label
@@ -680,6 +689,20 @@ func _build_fin_panel() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 40)
 	box.add_child(row)
+	# Mirar un anuncio y seguir: la pantalla con el triángulo de reproducir y, en la esquina, lo que se gana (un
+	# corazón). Va primero; sin anuncio para mostrar, no aparece.
+	fin_seguir = IconButton.make("video", UI.PINK, 190)
+	fin_seguir.visible = false
+	fin_seguir.pressed.connect(_pedir_seguir)
+	row.add_child(fin_seguir)
+	var premio := TextureRect.new()
+	premio.texture = UI.pieza("corazon")
+	premio.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	premio.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	premio.mouse_filter = MOUSE_FILTER_IGNORE
+	premio.size = Vector2(96, 96)
+	premio.position = Vector2(190 - 66, -30)
+	fin_seguir.add_child(premio)
 	var again := IconButton.make("replay", UI.TURQ, 190)
 	again.pressed.connect(func() -> void: start_level(LEVELS.size() if libre else level))
 	row.add_child(again)
@@ -738,6 +761,8 @@ func start_level(i: int) -> void:
 	vidas_ui.llenar(VIDAS)
 	extra = 0
 	llego = false
+	_siguio = false
+	_viendo = false
 	_racha = 0
 	_freno = 1.0
 	_inmune = 0.0
@@ -1019,6 +1044,8 @@ func _process(delta: float) -> void:
 			_cam_fin = minf(_cam_fin + delta / 0.9, 1.0)
 			if _t > 1.0 and not fin_panel.visible:
 				_mostrar_fin()
+	if estado == Estado.LARGADA or estado == Estado.CORRIENDO:
+		_cam_fin = maxf(_cam_fin - delta / 0.7, 0.0)  # (solo hay algo que bajar al retomar después de un anuncio)
 	_cam_x = lerpf(_cam_x, tiny.x * 0.55, 1.0 - exp(-delta * 7.0))
 	_apply_camera()
 	if Game.args.has("cuenta"):  # prueba: cada 3 s, cuánto se dibuja (lo que se ve y lo que hace sombra)
@@ -1141,6 +1168,7 @@ func _mostrar_fin() -> void:
 	fin_record.text = str(maxi(puntos, int(antes.puntos)))
 	fin_corona.festejar(supera)
 	fin_sigue.visible = llego and not libre and level < LEVELS.size() - 1
+	fin_seguir.visible = not llego and not _siguio and Anuncios.hay()
 	fin_panel.visible = true
 	var card: Control = fin_panel.get_node("Tarjeta")
 	card.pivot_offset = card.size / 2.0
@@ -1159,7 +1187,54 @@ func _mostrar_fin() -> void:
 	if OS.is_debug_build():
 		print("carrera: ", "modo libre, %d puestos" % vuelta if libre else "nivel %d" % level, " · ", "llegó" if llego else "sin vidas a los %d m" % int(dist), " · moneditas ", monedas, " de ",
 			mundo.total_monedas, " (", mundo.total_dificiles, " difíciles, ", mundo.total_trampas, " tramposas) · choques ", choques,
-			" · vidas ", vidas, " · puntos ", puntos, " de ", int(ideal), " · estrellas ", estrellas, " · récord ", fin_record.text)
+			" · vidas ", vidas, " · puntos ", puntos, " de ", int(ideal), " · estrellas ", estrellas, " · récord ", fin_record.text,
+			" · se ofrece seguir con un anuncio" if fin_seguir.visible else "")
+	if fin_seguir.visible and Game.args.has("seguir"):  # prueba: toca el botón de seguir, con un toque de verdad
+		_probar_seguir()
+
+
+## Se tocó "mirar un anuncio y seguir": se muestra el anuncio y, si se lo miró entero, se retoma la carrera.
+func _pedir_seguir() -> void:
+	if _viendo or _siguio or estado != Estado.FIN or llego:
+		return
+	_viendo = true
+	Anuncios.ver(self, _volvio_del_anuncio)
+
+
+func _volvio_del_anuncio(gano: bool) -> void:
+	_viendo = false
+	if OS.is_debug_build():
+		print("carrera: volvió del anuncio · ", "lo miró entero" if gano else "lo cerró antes: no sigue")
+	if gano and estado == Estado.FIN and not llego:
+		_seguir()
+
+
+## Retoma la carrera donde quedó, con las moneditas y los puntos que tenía: se le devuelven las vidas, Tiny gira otra
+## vez de espaldas y larga de parada, y los primeros instantes no choca. Una sola vez por carrera.
+func _seguir() -> void:
+	_siguio = true
+	fin_panel.visible = false
+	vidas = VIDAS_AL_SEGUIR
+	vidas_ui.llenar(vidas)
+	vidas_ui.latir()
+	_racha = 0
+	_freno = 1.0
+	_inmune = SEGUIR_INMUNE
+	_quiere_saltar = 0.0
+	_quiere_agachar = 0.0
+	vel = 0.0
+	tiny.retomar()
+	Sfx.play("vida")
+	_estado(Estado.LARGADA)
+	if OS.is_debug_build():
+		print("carrera: sigue a los ", int(dist), " m con ", vidas, " vidas")
+
+
+## Solo para pruebas (--seguir, con --anuncios=simulado): toca de verdad el botón de seguir cuando aparece el cartel.
+func _probar_seguir() -> void:
+	await get_tree().create_timer(1.2).timeout
+	await _deslizar(fin_seguir.get_global_rect().get_center(), Vector2.ZERO)
+	print("carrera: toque en seguir -> anuncio en pantalla ", _viendo)
 
 
 # ------------------------------------------------------------------------------------------------- los controles
@@ -1609,10 +1684,12 @@ class Pista extends Control:
 		_t += delta
 		if _quiere > 0.0 and _t > 9.0 and _usos > 0:
 			_quiere = 0.0
+		var alfa_antes := _alfa
 		_alfa = move_toward(_alfa, _quiere, delta * 2.5)
 		var antes := _abajo
 		_abajo = move_toward(_abajo, 1.0 if abajo else 0.0, delta * 5.0)
-		if _alfa > 0.0 or _quiere > 0.0 or _abajo > 0.0 or antes > 0.0:
+		# (también el cuadro en que llegan a cero: sin ese último dibujo quedaban las flechas como un fantasma tenue)
+		if _alfa > 0.0 or alfa_antes > 0.0 or _quiere > 0.0 or _abajo > 0.0 or antes > 0.0:
 			queue_redraw()
 
 	func _draw() -> void:

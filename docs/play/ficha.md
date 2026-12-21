@@ -90,3 +90,21 @@ dirección es la que se carga en Play Console, así que `privacidad.md` no se mu
 
 El paquete incluye la biblioteca de Google Play Games, apagada: no se inicia nunca mientras no haya tablas de
 posiciones creadas. Si más adelante se prenden, hay que revisar la política de privacidad y la seguridad de los datos.
+
+### Lo que cambia cuando entren los anuncios y las tablas
+
+Decidido el 21/12/2026: el juego sigue gratis y va a llevar anuncios que el jugador elige mirar (el primero, para
+retomar la Carrera al quedarse sin vidas), y tablas de posiciones de Play Games (ver `tablas.md`). **La versión
+0.26.3 todavía no tiene nada de eso**: todo lo de arriba vale para ella. Con la primera versión que los traiga hay
+que cambiar, antes de subirla:
+
+| Qué | Hoy | Con anuncios y tablas |
+|---|---|---|
+| Declaración de anuncios | No contiene anuncios | Sí contiene anuncios |
+| Descripción completa | Dice "Sin publicidad y sin compras" | Sacar "sin publicidad"; sigue sin compras |
+| Política de privacidad | No recopila nada | Versión nueva: nombra a la red de anuncios y a Play Games, y qué recibe cada uno |
+| Seguridad de los datos | No recopila ni comparte | Lo que declare la red de anuncios para pedidos dirigidos a chicos (se completa con su guía, al integrarla) |
+| ID de publicidad | No lo usa | Se revisa al integrar la red: a chicos, o a quien no dijo su edad, no se les puede transmitir |
+| Clasificación de contenido | Los jugadores no se comunican | Se revisa: las tablas muestran el nombre de Play Games de otros jugadores |
+
+Play recomienda avisarles a quienes ya juegan cuando una app empieza a usar anuncios.
