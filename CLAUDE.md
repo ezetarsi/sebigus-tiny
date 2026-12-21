@@ -1841,6 +1841,55 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
+- [ ] **Build 0.27.3 (21/12/2026, `build/tiny-debug.apk` = `build/tiny-debug-0.27.3.apk`, código 63; instalada en el
+      celular de Ezequiel ese día, sin medir: pasó a WhatsApp).** Todo lo del 21/12 (ver las dos entradas de abajo):
+      el botón de mirar un anuncio para seguir (escondido: todavía no hay SDK), los sonidos de fondo (solo la playa,
+      provisorio), el Parque y el Mar con modelos, el material nuevo de los modelos, y además, de esa tarde:
+      - **El deslizamiento, un carril por vez** (Ezequiel: "Otra cosa que tenemos que modificar urgente, es la
+        sensibilidad con la que se desliza Tiny [...] Hoy un swipe la hace mover 2 carriles al mismo tiempo casi, es
+        muy sensible, debería ser o un carril a la vez o ser muuy largo el swipe para que se mueva 2 carriles").
+        Cada 55 px de diseño contaban otro paso (`DESLIZ`): un gesto normal eran varios. Ahora el primer movimiento
+        de un gesto sale a los 55 px y, sin levantar el dedo, el siguiente pide 400 más (`DESLIZ_OTRO`, unos 2,6 cm
+        en su celular; `_pasos`). Probado en la PC con `--autoplay=3`: un deslizamiento de 300 px, un carril; uno de
+        830, dos. **Sin probar con el dedo.**
+      - **Las sombras y el peso, medido en su celular** (`cel027/m.sh carrera <etiqueta> <nivel> [segundos]
+        ["opciones"]`; 28 a 34 s con el piloto y LUCY_TEEN; ms por cuadro; el control, "todo como antes" con la misma
+        build, dio 16,7 al final: el celular no se calentó).
+
+        | | 0.26.2 | 0.27.0 | 0.27.1 | 0.27.2 |
+        |---|---|---|---|---|
+        | Parque (Fácil) | 16,8 | 25,0 | 20,5 | 20,4 |
+        | Dulces (Difícil) | 20,7 | 23,1 | 20,8 | 18,9 |
+        | Mar | (a mano) | 23,7 | 20,7 | 19,6 |
+
+        La 0.27.0 era lo del mediodía tal cual (modelos, mapa de sombras de 4096 con filtro suave bajo, Tiny haciendo
+        sombra con sus mallas). **Qué frenaba, con las variantes del Parque en la 0.27.0:** como antes (sombras viejas,
+        sin modelos) 17,0; sin modelos y con las sombras nuevas 19,0 (mapa de 2048 con filtro suave 17,5; de 4096 con
+        filtro duro 17,8); **con modelos y sin sombras 17,8**; con la mitad del decorado 21,3. O sea: los modelos a la
+        vista casi no costaban; costaba dibujar todo otra vez para las sombras (986 mil triángulos, 450 mil de ellos
+        Tiny) y el mapa grande. En la 0.27.2 (Parque): sombras duras 18,5; filtro "muy bajo" 19,4 y 21,5 (dos pasadas:
+        cerca del límite la medición baila un par de ms); sin sombras 18,5; "muy bajo" con la mitad del decorado 16,8;
+        "muy bajo" con el detalle recortado a 6 px 18,6. **El filtro suave se paga por pixel**: con modelos, 2 ms el
+        "bajo" y 1 ms el "muy bajo". Memoria: Parque con modelos 1.537 a 1.595 MB (video 1.165); Dulces 1.790; Mar
+        1.788 a 1.808 (video 1.415 a 1.426), como Dulces. **El modo libre con el Mar, sin medir.**
+      - **Lo que se hizo por eso** (0.27.1 a 0.27.3): (1) **la silueta de la sombra de Tiny** (`CarreraTiny.SILUETA`,
+        `_armar_silueta`): con sol, sus mallas ya no hacen sombra; la hacen 12 cápsulas y 5 bolas atadas a sus huesos
+        (`BoneAttachment3D`, solo sombra: unos 2 mil triángulos en vez de 450 mil). Con el filtro suave se ve igual o
+        más limpia (`--sin=silueta` para comparar). (2) El decorado a más de 8 m del camino a la izquierda o 5 a la
+        derecha no hace sombra. (3) En el celular, mapa de 2048 (lo de fábrica) con filtro suave "muy bajo"
+        (`soft_shadow_filter_quality.mobile=1` en `project.godot`; se ve casi como el "bajo": un tramado fino en el
+        borde); el mapa cubre 28 m. (4) **Niveles de detalle**: los modelos de los lugares y Tiny con sus conjuntos
+        se importan con ellos (`light_glb_import(..., lods=True)`); la vista de la Carrera usa
+        `mesh_lod_threshold` = `LOD_PX` (4 px; `--lod=<px>`), Tiny sus mallas con 1 px (`CarreraTiny.LOD`,
+        `lod_bias`; `--tinylod=<px>`, 0 = malla entera; los mechones finos nunca), y las piezas de receta heredan los
+        niveles del modelo (`_lods_de`, con `RenderingServer.mesh_get_surface`). Comparada a tamaño de celular, Tiny
+        se ve igual. (5) El Parque con modelos lleva el 60 % del decorado (`DENSIDAD_MODELOS`). En la PC, a 477 px:
+        629 mil triángulos a la vista y 128 mil en las sombras (eran 1.465 y 986). **Falta medir la 0.27.3** en los
+        cinco lugares con modelos y el modo libre; si el Parque no llega a 17 ms, lo que queda es bajar la densidad
+        o sacar el filtro suave.
+      - APK: 235 MB (la 0.26.2, 209). Compilaciones: CPU entre 38 y 64 %. Sus archivos (`ajustes.cfg`,
+        `carrera.cfg`, `records.cfg`), resguardados antes de empezar en el scratchpad `cel027/antes/`; **falta
+        compararlos al terminar** (`cel027/m.sh fin`).
 - [ ] **Pedidos del 21/12/2026, mientras se trabajaba en los anuncios** (Ezequiel): "ya recargué los créditos de
       Meshy, completemos todos los modelos que falten y mejoremos las sombras que se ven feas o flojas, sobretodo la
       de tiny"; "También agreguemos rollers como un objeto que nos podemos encontrar en el juego de carrera, y que
@@ -1908,7 +1957,8 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         pies (se ve en `docs/carrera_dulces_celular_0251.jpg`). **Para ver en la PC lo que ve el celular:
         `--sombras=2048,0`** (tamaño del mapa y filtro); con `,antes` al final, además, todo como hasta la 0.26.3
         (sirve para comparar en el celular con la misma build). Qué se cambió: (1) `project.godot`: en el celular,
-        mapa de 4096 y filtro suave bajo (2), como en la PC; (2) el sol más alto (`SOL_PLAYA` (-0.5, 0.84, 0.22);
+        filtro suave (primero con mapa de 4096 y filtro "bajo", como en la PC; costaba: ver la build 0.27.3, quedó
+        en 2048 y "muy bajo"); (2) el sol más alto (`SOL_PLAYA` (-0.5, 0.84, 0.22);
         era (-0.62, 0.7, 0.36)): la sombra de Tiny mide algo menos de un metro y sale pegada a ella; el mapa cubre
         32 m (eran 38), con menos desenfoque y menos corrimiento (`shadow_blur` 0,9, `shadow_normal_bias` 0,9,
         `shadow_bias` 0,05); (3) la sombra que cae sobre el piso es más honda que el lado en sombra de las cosas

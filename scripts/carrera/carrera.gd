@@ -52,8 +52,17 @@ const PUNTOS_VIDA_DE_MAS := 50 ## el corazón del camino, si ya se tenían las t
 const ESTRELLAS := [0.55, 0.8] ## parte del puntaje "ideal" (todas las moneditas que no son trampa, sin chocar) para la 2ª y la 3ª
 const RECORDS := "user://carrera.cfg"  ## el mejor puntaje y las estrellas de cada nivel
 const ANCHO_NIVELES := 878.0   ## ancho del cartel de niveles por dentro: dos fichas, o la fila de conjuntos
+## Desde qué error en pantalla (px) un modelo pasa a su versión más liviana (los niveles de detalle que Godot arma al
+## importar los modelos de los lugares). Con 1 (lo de fábrica) casi no cambia nada; con 4 lo lejano se dibuja con
+## bastante menos triángulos y de cerca no se nota (en el celular: 21,5 ms con 2,5 y 18,6 con 6, el Parque). Prueba: --lod=<px>.
+const LOD_PX := 4.0
 const PIXELS_3D := 2500000.0   ## cuántos pixeles pinta como mucho la vista 3D (como en el Maquillaje)
 const DESLIZ := 55.0           ## px de diseño que se tiene que mover el dedo para que cuente como deslizar
+## Un deslizamiento = un movimiento (Ezequiel, 21/12/2026: "Hoy un swipe la hace mover 2 carriles al mismo tiempo
+## casi, es muy sensible, debería ser o un carril a la vez o ser muuy largo el swipe para que se mueva 2 carriles").
+## Antes cada 55 px contaban otro paso: un gesto normal del dedo (2 o 3 cm) eran varios. Ahora, sin levantar el dedo,
+## el segundo movimiento pide además todo esto (un tercio largo del ancho de la pantalla: unos 2,6 cm en su celular).
+const DESLIZ_OTRO := 400.0
 ## Hacia dónde está el sol de verdad (el de la playa): como el que usan los shaders de Tiny y del parque
 ## (-0.42, 0.78, 0.46), pero más de costado, así las sombras caen al lado de cada cosa y se ven.
 ## (21/12/2026: más alto que antes, que era (-0.62, 0.7, 0.36): la sombra de Tiny quedaba larga y lejos de sus pies,
@@ -122,6 +131,7 @@ var _agachadas := 0    ## cuántas veces se agachó en esta carrera (las primera
 var _dedo := Vector2.ZERO
 var _dedo_abajo := false
 var _deslizo := false
+var _pasos := 0         ## movimientos hechos en este gesto (sin levantar el dedo)
 var _hilo_ok := false  ## ya se pueden armar los lugares en el otro hilo (la pantalla ya entró)
 var _tarea_tiny := -1  ## la tarea que arma a Tiny en otro hilo al entrar (-1 = ninguna)
 var _cargando_nivel := false  ## se eligió un nivel y se están cargando los modelos de su lugar (el cartel sigue en pantalla)
@@ -219,6 +229,7 @@ func _build_view() -> void:
 	view.transparent_bg = true
 	view.own_world_3d = true
 	view.msaa_3d = Viewport.MSAA_2X
+	view.mesh_lod_threshold = float(Game.args.get("lod", LOD_PX))
 	if Game.args.has("escala"):
 		view.scaling_3d_scale = clampf(float(Game.args["escala"]), 0.5, 1.0)
 	if "msaa" in Game.args.get("sin", ""):
@@ -274,10 +285,11 @@ func _build_aire() -> void:
 	sol.light_color = Color("fff4e0")
 	sol.shadow_enabled = "sombras" not in String(Game.args.get("sin", ""))
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	# (el mapa cubre 28 m, eran 38: en el celular el mapa volvió a 2048 px, ver project.godot)
 	# (21/12/2026: el mapa de sombras cubre menos metros, así cada sombra tiene más detalle; menos desenfoque y menos
 	# corrimiento, para que no se coma los brazos y las piernas. El tamaño del mapa y el filtro son ajustes del
 	# proyecto: ver project.godot, [rendering].)
-	sol.directional_shadow_max_distance = 32.0
+	sol.directional_shadow_max_distance = 28.0
 	sol.directional_shadow_fade_start = 0.8
 	sol.shadow_bias = 0.05
 	sol.shadow_normal_bias = 0.9
@@ -1292,6 +1304,7 @@ func _on_input(e: InputEvent) -> void:
 			_dedo = e.position
 			_dedo_abajo = true
 			_deslizo = false
+			_pasos = 0
 		else:
 			if _dedo_abajo and not _deslizo:  # un toque: a los costados cambia de carril, en el medio salta
 				var k: float = e.position.x / maxf(view_rect.size.x, 1.0)
@@ -1304,9 +1317,10 @@ func _on_input(e: InputEvent) -> void:
 			_dedo_abajo = false
 	elif e is InputEventMouseMotion and _dedo_abajo:
 		var d: Vector2 = e.position - _dedo
-		if d.length() >= DESLIZ:
+		if d.length() >= (DESLIZ if _pasos == 0 else DESLIZ_OTRO):
 			_deslizo = true
-			_dedo = e.position  # (sin levantar el dedo se puede seguir deslizando)
+			_pasos += 1
+			_dedo = e.position  # (sin levantar el dedo se puede seguir, pero el que sigue pide un gesto muy largo)
 			if absf(d.x) > absf(d.y):
 				_mover(1 if d.x > 0.0 else -1)
 			elif d.y < 0.0:
@@ -1400,6 +1414,18 @@ func _probar_dedo() -> void:
 	print("carrera: toque a la derecha -> carril ", tiny.carril)
 	await _deslizar(Vector2(size.x * 0.5, size.y * 0.7), Vector2.ZERO)
 	print("carrera: toque en el medio -> saltando ", tiny.saltando)
+	# un deslizamiento largo es un solo carril; para dos hace falta uno muy largo (ver DESLIZ_OTRO)
+	await get_tree().create_timer(1.2).timeout
+	await _deslizar(c, Vector2(-90, 0))
+	await _deslizar(c, Vector2(-90, 0))
+	var desde := tiny.carril
+	await _deslizar(Vector2(size.x * 0.2, size.y * 0.6), Vector2(300, 10))
+	print("carrera: deslizamiento largo (300 px) desde el carril ", desde, " -> carril ", tiny.carril)
+	await _deslizar(c, Vector2(-90, 0))
+	await _deslizar(c, Vector2(-90, 0))
+	desde = tiny.carril
+	await _deslizar(Vector2(size.x * 0.1, size.y * 0.6), Vector2(830, 10))
+	print("carrera: deslizamiento muy largo (830 px) desde el carril ", desde, " -> carril ", tiny.carril)
 
 
 func _deslizar(desde: Vector2, cuanto: Vector2) -> void:

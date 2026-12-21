@@ -162,6 +162,10 @@ const CARPETA := "res://assets/carrera/"
 ## Cuánta saturación llevan los modelos en el juego (1 = la de su textura). Eran 1,1 y 0,82: medido contra las
 ## imágenes de diseño el 21/12/2026, salían mucho más fuertes (el rosa pastel, fucsia). Ver luz_modelo.
 const VIVEZA_MODELO := 0.8
+## Cuánto del decorado se pone en un lugar cuando va con modelos de Meshy (1 = todo lo que dice DEFS). El Parque se
+## había armado muy cargado con piezas livianas; con modelos, en el celular de Ezequiel daba 20 ms por cuadro y con la
+## mitad, 16,8 (medido el 21/12/2026): va al 60 %.
+const DENSIDAD_MODELOS := {"parque": 0.6}
 const VIVEZA_VARIANTE := 0.7  ## las variantes de color (con el matiz corrido), un poco menos todavía
 ## Con modelos, las piezas que no son "el modelo de ese nombre tal cual": copias de un modelo movidas, giradas, de
 ## otro tamaño o con el matiz corrido. Así un modelo sirve para sus variantes de color (el osito rojo, verde y
@@ -259,6 +263,7 @@ const MODOS := {
 
 var id := ""
 var datos: Dictionary
+var _lods := {}  ## malla de un modelo -> sus niveles de detalle (ver _lods_de)
 var piso: ArrayMesh          ## un tramo del piso: el camino, el terreno y lo líquido (una superficie cada uno)
 var borde: ArrayMesh         ## lo que va con cada tramo y hace sombra: los bordes del camino
 var cosas := {}              ## nombre ("<lugar>/<cosa>") -> Mesh con sus materiales puestos
@@ -621,7 +626,20 @@ func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo
 		gu.append_array(a[Mesh.ARRAY_TEX_UV])
 		for k: int in a[Mesh.ARRAY_INDEX]:
 			gi.append(desde + k)
-		grupos[material] = [gv, gn, gu, gi]
+		# Los niveles de detalle del modelo (los arma Godot al importarlo) pasan a la pieza: los mismos índices,
+		# corridos a donde quedó esta copia. Solo si todas las copias del grupo son del mismo modelo.
+		var gl: Dictionary = g[4] if g.size() > 4 else {}
+		var de_quien := String(g[5]) if g.size() > 5 else modelo
+		if de_quien != modelo:
+			gl = {}
+			de_quien = "*"
+		elif de_quien != "*":
+			for par: Array in _lods_de(mallas[modelo]):
+				var lista: PackedInt32Array = gl.get(par[0], PackedInt32Array())
+				for k: int in par[1]:
+					lista.append(desde + k)
+				gl[par[0]] = lista
+		grupos[material] = [gv, gn, gu, gi, gl, de_quien]
 	var m := ArrayMesh.new()
 	for material: ShaderMaterial in grupos:
 		var g: Array = grupos[material]
@@ -631,14 +649,37 @@ func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo
 		arrays[Mesh.ARRAY_NORMAL] = g[1]
 		arrays[Mesh.ARRAY_TEX_UV] = g[2]
 		arrays[Mesh.ARRAY_INDEX] = g[3]
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], g[4] if g.size() > 4 else {})
 		m.surface_set_material(m.get_surface_count() - 1, material)
 	return m
+
+
+## Los niveles de detalle de un modelo importado: [[largo de arista, índices], ...] (vacío si no tiene).
+func _lods_de(malla: ArrayMesh) -> Array:
+	var id_malla := malla.get_instance_id()
+	if not _lods.has(id_malla):
+		var out := []
+		var sup: Dictionary = RenderingServer.mesh_get_surface(malla.get_rid(), 0)
+		var de32: bool = int(sup.get("vertex_count", 0)) > 65536
+		for nivel: Dictionary in sup.get("lods", []):
+			var bytes: PackedByteArray = nivel.get("index_data", PackedByteArray())
+			var indices := PackedInt32Array()
+			if de32:
+				indices = bytes.to_int32_array()
+			else:
+				for k in bytes.size() / 2:
+					indices.append(bytes.decode_u16(k * 2))
+			if not indices.is_empty():
+				out.append([float(nivel.get("edge_length", 0.0)), indices])
+		_lods[id_malla] = out
+	return _lods[id_malla]
 
 
 ## El decorado a esa altura del recorrido, según `decorado` de DEFS.
 func decorar(mundo: CarreraMundo, s: float, rng: RandomNumberGenerator) -> void:
 	var menos := 0.5 if "mitad" in String(Game.args.get("sin", "")) else 1.0  # (prueba: --sin=mitad, la mitad del decorado)
+	if tiene_modelos():  # (con modelos, algunos lugares llevan menos cosas: ver DENSIDAD_MODELOS)
+		menos *= float(DENSIDAD_MODELOS.get(id, 1.0))
 	for zona: Dictionary in datos.get("decorado", []):
 		if rng.randf() > float(zona.prob) * menos:
 			continue
@@ -665,6 +706,9 @@ func decorar(mundo: CarreraMundo, s: float, rng: RandomNumberGenerator) -> void:
 				# Sin sombra: lo de lejos, de noche (no se ve y se paga igual) y lo que va por el aire (lo que nada por
 				# arriba en el mar, los globos, el trineo): su sombra caía como una mancha enorme sobre el camino y
 				# tapaba la de Tiny (visto el 21/12/2026 en el mar: un octógono oscuro de tres carriles de ancho).
-				if not bool(zona.get("sombra", true)) or float(zona.get("y", 0.0)) > 2.0:
+				# Tampoco lo que queda lejos del camino (más de 8 m a la izquierda, de donde viene el sol, o más de 5 a
+				# la derecha): su sombra cae lejos y en el celular cada cosa que hace sombra se dibuja dos veces
+				# (21/12/2026: las sombras eran lo que frenaba; ver CarreraTiny.SILUETA).
+				if not bool(zona.get("sombra", true)) or float(zona.get("y", 0.0)) > 2.0 or x > 5.0 or x < -8.0:
 					nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			break

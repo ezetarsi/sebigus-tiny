@@ -63,6 +63,27 @@ var _pedidas: Array[String] = []          ## lo pedido en otro hilo y todavía s
 var _retenidas: Array[Resource] = []      ## lo retirado para armarla en otro hilo (así load() lo encuentra en memoria)
 var _datos := {}
 var _sombra: MeshInstance3D
+## La silueta de la sombra (desde el 21/12/2026). Con el sol prendido, la sombra de Tiny ya no la hacen sus mallas:
+## eran unos 450 mil triángulos que había que dibujar otra vez en cada cuadro, y en el celular las sombras eran lo
+## que frenaba (medido ese día en el Parque: 25 ms por cuadro con sombras, 17,8 sin). La hace una silueta liviana,
+## de cápsulas y bolas atadas a sus huesos (unos 2 mil triángulos), que solo se dibuja en la sombra. Con el filtro
+## suave la sombra se ve igual de bien: una nena con su melena, sus brazos y sus piernas, que se mueve con ella.
+## Medidas en cm del esqueleto. Prueba: --sin=silueta (la sombra de sus mallas, como hasta la 0.27.0).
+const SILUETA := [  # [hueso, hasta qué hueso, radio]
+	["LeftUpLeg", "LeftLeg", 7.2], ["LeftLeg", "LeftFoot", 5.2], ["LeftFoot", "LeftToeBase", 4.6],
+	["RightUpLeg", "RightLeg", 7.2], ["RightLeg", "RightFoot", 5.2], ["RightFoot", "RightToeBase", 4.6],
+	["LeftArm", "LeftForeArm", 4.4], ["LeftForeArm", "LeftHand", 3.8],
+	["RightArm", "RightForeArm", 4.4], ["RightForeArm", "RightHand", 3.8],
+	["Hips", "Spine01", 11.0], ["Spine01", "neck", 10.0],
+]
+const SILUETA_BOLAS := [  # [hueso, centro respecto del hueso, radios] (los dos, en los ejes del modelo en reposo)
+	["Head", Vector3(0, 11, 0), Vector3(14.5, 14.0, 15.0)],   # la cabeza con su pelo
+	["Spine", Vector3(0, -8, -8), Vector3(14.0, 22.0, 8.0)],  # la melena, que cae por la espalda
+	["Hips", Vector3(0, -8, 0), Vector3(17.0, 12.0, 15.0)],   # la cadera: la pollera o el short
+	["LeftHand", Vector3(0, -4, 0), Vector3(4.2, 5.5, 4.2)], ["RightHand", Vector3(0, -4, 0), Vector3(4.2, 5.5, 4.2)],
+]
+var _silueta: Array[Node3D] = []
+const LOD := 1.0  ## px de error en pantalla que se le permiten a las mallas de Tiny (ver _preparar)
 var _apoyo := 1.0  ## tamaño de la sombra redonda: entera sin sol; con sol, chica (el apoyo bajo los pies: ver sombra_real)
 var _salto_t := 0.0
 var _salto_apuro := 1.0  ## si se pide agacharse en el aire, el salto termina más rápido
@@ -134,6 +155,13 @@ func _ciclos(ap: AnimationPlayer) -> void:
 
 func _preparar(m: MeshInstance3D, mat: ShaderMaterial) -> void:
 	m.set_surface_override_material(0, mat)
+	# Niveles de detalle (21/12/2026): Tiny son unos 450 mil triángulos para una figura que en la carrera mide 600 px
+	# de alto. Con LOD, el motor usa una versión más liviana mientras el error en pantalla no pase de LOD px (la vista
+	# de la Carrera pide menos detalle a todo lo demás: ver carrera.gd, LOD_PX; `lod_bias` lo compensa). Los mechones
+	# finos (tiras transparentes) no se tocan nunca. Prueba: --tinylod=<px> (0 = siempre la malla entera).
+	var px := float(Game.args.get("tinylod", LOD))
+	var umbral := float(Game.args.get("lod", 4.0))  # (el de la vista de la Carrera: carrera.gd, LOD_PX)
+	m.lod_bias = 100000.0 if String(m.name).begins_with("mechones") or px <= 0.0 else maxf(umbral, 0.01) / px
 	m.cast_shadow = _sombreo()
 	# (el esqueleto mueve la malla lejos de su caja de reposo en los saltos: que no deje de dibujarse)
 	m.extra_cull_margin = 2.0
@@ -146,7 +174,11 @@ func sombra_real(si: bool) -> void:
 	if _modelo == null:
 		return
 	for m: MeshInstance3D in _giro.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("silueta"):
+			continue
 		m.cast_shadow = _sombreo() if not String(m.name).begins_with("mechones") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for s in _silueta:
+		s.visible = si and _con_silueta()
 	# Con sol, la sombra redonda no se va: queda chica, debajo de los pies, como sombra de apoyo. La sombra de verdad
 	# sola (que sale hacia el costado) dejaba a Tiny como flotando sobre el piso.
 	_apoyo = 0.6 if si else 1.0
@@ -155,7 +187,63 @@ func sombra_real(si: bool) -> void:
 
 
 func _sombreo() -> GeometryInstance3D.ShadowCastingSetting:
-	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _sombra_real else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (con la silueta, las mallas de Tiny no hacen sombra: la hace ella)
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _sombra_real and not _con_silueta() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _con_silueta() -> bool:
+	return not ("silueta" in String(Game.args.get("sin", "")))
+
+
+## Arma la silueta de la sombra sobre ese esqueleto (el que manda: el del conjunto puesto). Ver SILUETA.
+func _armar_silueta(esq: Skeleton3D) -> void:
+	for s in _silueta:
+		if is_instance_valid(s):
+			s.free()
+	_silueta.clear()
+	if esq == null:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var piezas: Array = []  # [hueso, malla, dónde (en el hueso)]
+	for t: Array in SILUETA:
+		var a := esq.find_bone(String(t[0]))
+		var b := esq.find_bone(String(t[1]))
+		if a < 0 or b < 0:
+			continue
+		var hasta: Vector3 = esq.get_bone_global_rest(a).affine_inverse() * esq.get_bone_global_rest(b).origin
+		if hasta.length() < 0.5:
+			continue
+		var capsula := CapsuleMesh.new()
+		capsula.radius = float(t[2])
+		capsula.height = hasta.length() + 2.0 * float(t[2])
+		capsula.radial_segments = 8
+		capsula.rings = 3
+		piezas.append([a, capsula, Transform3D(Basis(Quaternion(Vector3.UP, hasta.normalized())), hasta * 0.5)])
+	for t: Array in SILUETA_BOLAS:
+		var a := esq.find_bone(String(t[0]))
+		if a < 0:
+			continue
+		var bola := SphereMesh.new()
+		bola.radius = 1.0
+		bola.height = 2.0
+		bola.radial_segments = 10
+		bola.rings = 6
+		var al_hueso := esq.get_bone_global_rest(a).basis.orthonormalized().inverse()  # (de los ejes del modelo a los del hueso)
+		piezas.append([a, bola, Transform3D(al_hueso * Basis.from_scale(t[2]), al_hueso * (t[1] as Vector3))])
+	for p: Array in piezas:
+		var atado := BoneAttachment3D.new()
+		atado.bone_name = esq.get_bone_name(p[0])
+		esq.add_child(atado)
+		var m := MeshInstance3D.new()
+		m.mesh = p[1]
+		m.transform = p[2]
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		m.set_meta("silueta", true)
+		atado.add_child(m)
+		atado.visible = _sombra_real and _con_silueta()
+		_silueta.append(atado)
 
 
 ## Los conjuntos que se ofrecen, en el orden en que se eligen (sin el de base: ver NUNCA).
@@ -346,6 +434,7 @@ func vestir(id: String) -> void:
 	_base_anim.stop()
 	anim = manda
 	skin = id
+	_armar_silueta(esq)  # (la silueta de la sombra va en el esqueleto que manda)
 	quieta()
 
 

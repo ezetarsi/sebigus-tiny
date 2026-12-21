@@ -1358,15 +1358,16 @@ def fresh_glb(src: Path, dst: Path) -> bool:
     return True
 
 
-def light_glb_import(glb: Path, tangents: bool = False) -> None:
+def light_glb_import(glb: Path, tangents: bool = False, lods: bool = False) -> None:
     """Que Godot importe ese .glb sin niveles de detalle, sin mallas de sombra y sin tangentes: es más liviano y no
     cambia de malla con la distancia. Con `tangents`, con tangentes (las piden las prendas, que llevan su mapa de
-    relieve). Cambia el .import si ya existe (la primera vez hay que importar, correr esto de nuevo y volver a
-    importar)."""
+    relieve). Con `lods`, con niveles de detalle (los modelos de los lugares de la Carrera: de lejos se dibujan con
+    menos triángulos; ver CarreraLugar y carrera.gd, LOD_PX). Cambia el .import si ya existe (la primera vez hay que
+    importar, correr esto de nuevo y volver a importar)."""
     imp = glb.with_name(glb.name + ".import")
     if imp.exists():
         text = imp.read_text(encoding="utf-8")
-        for key, value in (("meshes/ensure_tangents", "true" if tangents else "false"), ("meshes/generate_lods", "false"),
+        for key, value in (("meshes/ensure_tangents", "true" if tangents else "false"), ("meshes/generate_lods", "true" if lods else "false"),
                            ("meshes/create_shadow_meshes", "false")):
             text = re.sub(r"(?m)^%s=.*$" % re.escape(key), "%s=%s" % (key, value), text)
         imp.write_text(text, encoding="utf-8", newline=chr(10))
@@ -1797,7 +1798,7 @@ def lugares() -> None:
                 for old in list(out.glob(cosa + "_*.jpg")) + list(out.glob(cosa + "_*.jpg.import")):
                     old.unlink()
                 dst.write_bytes(glb)
-            light_glb_import(dst)
+            light_glb_import(dst, lods=True)  # (con niveles de detalle: 21/12/2026, por el celular)
             print(f"  {lugar}/{cosa}: {medidas[cosa]} · {len(glb) // 1024} KB")
         (out / "cosas.json").write_text(json.dumps(medidas, indent=1), encoding="utf-8", newline=chr(10))
         if LUGARES_EN_PLACA:
@@ -1877,7 +1878,7 @@ def carrera() -> None:
     (out / "skins").mkdir(parents=True, exist_ok=True)
     glb = out / "tiny_carrera.glb"
     shutil.copy2(CARRERA_TINY, glb)
-    light_glb_import(glb)
+    light_glb_import(glb, lods=True)  # (con niveles de detalle desde el 21/12/2026: ver CarreraTiny.LOD)
     orden, skins, cuerpos = [], {}, set()
     for sid in CARRERA_SKINS:
         d = SRC / "ropa3d" / sid
@@ -1887,7 +1888,7 @@ def carrera() -> None:
         dst = out / "skins" / f"{sid}.glb"
         if fresh_glb(d / f"skin_{sid}.glb", dst):
             print("carrera: skin nueva o cambiada:", sid, "(importar, correr esto otra vez e importar de nuevo)")
-        light_glb_import(dst, tangents=True)
+        light_glb_import(dst, tangents=True, lods=True)
         if info["mascara"]:
             mask = out / "skins" / f"{sid}_mascara.png"
             Image.open(d / f"skin_{sid}_mascara.png").convert("RGB").save(mask, optimize=True)
