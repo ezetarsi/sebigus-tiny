@@ -1863,9 +1863,22 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         el mapa de 4096 y el filtro suave cuestan, y Dulces y Nieve ya iban a 20 ms por cuadro. Si no da: filtro
         suave muy bajo (1) o mapa de 2048 con menos alcance. Sin hacer: una malla liviana solo para la sombra de
         Tiny (hoy su sombra son unos 450 mil triángulos por cuadro).
-      - **Rollers: sin empezar.** Mirado: la biblioteca de animaciones de Meshy no tiene ninguna de patinar (solo
-        "Slide Light" y "Slide Right"); caminos: "Text to Motion" de Meshy (sin probar; ver Reglas, Meshy) o
-        armarla en Blender. Hace falta además un esqueleto nuevo en Meshy (5; el del 02/12 venció).
+      - **Rollers: sin empezar.** Mirado ese día: (1) Diseño no tiene rollers en los 16 looks de `art_source/ropa/`
+        ni en `TINY_APP` (la carpeta de íconos de `X:` no se ve desde esta sesión): preguntado a Ezequiel si hay
+        un dibujo de Diseño para hacerlos iguales. (2) La biblioteca de animaciones de Meshy no tiene ninguna de
+        patinar (solo "Slide Light" y "Slide Right"). (3) "Text to Motion" (docs.meshy.ai/en/api/text-to-motion):
+        `POST /openapi/v1/text-to-motion` con `prompt` (hasta 400 caracteres), `duration` (2 a 10 s, de a 0,5) y
+        `mode` (`prime`, 10 créditos, da un FBX; `swift`, 3, da un BVH); se le aplica al esqueleto con
+        `POST /openapi/v1/animations` y `{"rig_task_id", "motion_task_id"}` (3 créditos; el clip sale con el nombre
+        `retarget_clip`); Meshy guarda el movimiento 3 días. No dice nada de ciclos ni de dejarlo en el lugar.
+        Costo estimado de los rollers: 39 el modelo del objeto que se junta, 44 los patines puestos (como el
+        calzado: 9 + 35), 5 el esqueleto nuevo (el del 02/12 venció), 10 + 3 la animación: unos 101. Lo que hay
+        que hacer después: el calce de los patines sobre cada conjunto (cada uno trae su calzado), la animación en
+        los cinco conjuntos (como se hizo con "desliza"), y en el juego el objeto, la velocidad, los puntos dobles
+        y el efecto de velocidad.
+      - **Ojo, Meshy:** las páginas de la API que usan los scripts (`/openapi/v1/...`) figuran como "Legacy" y
+        dicen "API v1 stops working on March 15, 2027": antes de esa fecha hay que pasar `meshy_*.py` a la v2
+        (docs.meshy.ai/en/api/v2/...).
 - [ ] **Monetizar la app (21/12/2026): gratis, con anuncios que se eligen mirar, y tablas con todos y con amigos
       (decidido ese día: ver Reglas). Hecha la parte del juego del primer anuncio, con un anuncio simulado; falta la
       red de anuncios de verdad.** Ezequiel: "Quiero que moneticemos la app". Chocaba con la
