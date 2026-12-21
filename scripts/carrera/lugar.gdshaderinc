@@ -9,6 +9,7 @@
 uniform float corrido = 0.0;                      // metros que avanzó el mundo: con eso cada punto sabe a cuántos metros de la largada está
 uniform vec3 luz_sombra = vec3(0.6, 0.6, 0.84);   // lo que queda a la sombra
 uniform vec3 luz_sol = vec3(1.1, 1.05, 0.97);     // lo que mira al sol
+uniform vec3 sombra_piso = vec3(0.74, 0.7, 0.86); // cuánto más honda (y más violeta) es la sombra que cae sobre el piso
 uniform vec2 lomas = vec2(1.0, 0.0);              // cuánto se levanta el terreno lejos del camino: a la derecha y a la izquierda
 uniform float baja = 0.42;                        // cuánto baja el terreno a la izquierda (hacia el agua); 0 = no baja
 uniform float nivel = -0.2;                       // altura del agua (m)
@@ -30,6 +31,16 @@ vec3 entra_color(vec3 c, bool srgb) {
 vec3 luz_lugar(vec3 n, vec3 hacia_luz, float sombra) {
 	float media = dot(n, hacia_luz) * 0.5 + 0.5;
 	return mix(luz_sombra, luz_sol, smoothstep(0.2, 0.92, media) * sombra);
+}
+
+// La luz sobre el piso (el camino y el terreno): igual, pero la sombra que le cae encima (la de Tiny, la de las cosas)
+// es más honda que el lado en sombra de las cosas: `sombra_piso` multiplica al color de sombra del lugar. Con la sombra
+// tan clara como el lado oscuro de un objeto, sobre el piso casi no se leía (Ezequiel, 21/12/2026: "mejoremos las
+// sombras que se ven feas o flojas, sobretodo la de tiny").
+vec3 luz_piso(vec3 n, vec3 hacia_luz, float sombra) {
+	float media = dot(n, hacia_luz) * 0.5 + 0.5;
+	vec3 de_forma = mix(luz_sombra, luz_sol, smoothstep(0.2, 0.92, media));
+	return mix(luz_sombra * sombra_piso, de_forma, sombra);
 }
 
 // Cuánto tapa la niebla a esa distancia (0 nada, 1 todo).

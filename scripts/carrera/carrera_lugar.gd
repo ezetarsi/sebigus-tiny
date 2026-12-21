@@ -93,6 +93,7 @@ const DEFS := {
 	"bosque": {
 		"lomas": Vector2(1.1, 1.0), "baja": 0.0,
 		"luz_sol": Vector3(1.0, 1.0, 1.1), "luz_sombra": Vector3(0.5, 0.44, 0.92),
+		"sombra_piso": Vector3(0.88, 0.86, 0.95),  # (más suave: las copas ya manchan todo el sendero)
 		"terreno": {"clara": Color("7fe8c8"), "oscura": Color("6f9cf0"), "mojada": Color("5a7fd8"), "brillitos": 1.6, "relieve": 0.9},
 		"camino": {"estilo": 3, "clara": Color("d6c2f2"), "oscura": Color("b39be2"), "raya_color": Color("fff7d6")},
 		"fx": {"tono0": Color("fff0a0"), "tono1": Color("ff8fd6"), "tono2": Color("8fe8ff"), "tono3": Color("b99aff"), "sube": 2.6},
@@ -110,6 +111,7 @@ const DEFS := {
 	"mar": {
 		"lomas": Vector2(1.5, 1.4), "baja": 0.0,
 		"luz_sol": Vector3(0.9, 1.1, 1.12), "luz_sombra": Vector3(0.36, 0.6, 0.86),
+		"sombra_piso": Vector3(0.92, 0.92, 0.96),  # (más suave: bajo el agua la luz es pareja, y lo que nada por arriba tapaba la sombra de Tiny)
 		"terreno": {"clara": Color("f3e3b4"), "oscura": Color("d8c896"), "mojada": Color("c9b784"), "causticas": 1.0, "relieve": 0.8},
 		"camino": {"estilo": 5, "clara": Color("fff0c6"), "oscura": Color("ecd9a4"), "raya_color": Color("ffffff")},
 		"fx": {"tono0": Color("ffffff"), "tono1": Color("ff9ad6"), "tono2": Color("9af0ff"), "tono3": Color("ffe08a"), "sube": 3.2, "burbuja": 1.0},
@@ -257,6 +259,10 @@ func _mat(shader: String, valores: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("baja", float(datos.baja))
 	m.set_shader_parameter("luz_sol", datos.luz_sol)
 	m.set_shader_parameter("luz_sombra", datos.luz_sombra)
+	if datos.has("sombra_piso"):  # (cuánto más honda es la sombra que cae sobre el piso: si no, la del shader)
+		m.set_shader_parameter("sombra_piso", datos.sombra_piso)
+	if String(Game.args.get("sombras", "")).ends_with("antes"):  # prueba: la sombra sobre el piso como hasta la 0.26.3
+		m.set_shader_parameter("sombra_piso", Vector3.ONE)
 	for clave: String in valores:
 		m.set_shader_parameter(clave, valores[clave])
 	mats.append(m)
@@ -573,6 +579,9 @@ func decorar(mundo: CarreraMundo, s: float, rng: RandomNumberGenerator) -> void:
 				var giro := rng.randf() * 360.0 if c.size() < 5 else rng.randf_range(c[4][0], c[4][1])
 				var y := float(zona.y) if zona.has("y") else alto(x, sl)
 				var nodo := mundo.decorar(nombre, Vector3(x, y, -sl), giro, rng.randf_range(c[2], c[3]), Vector2.ZERO)
-				if not bool(zona.get("sombra", true)):  # (lo de lejos, de noche: su sombra no se ve y se paga igual)
+				# Sin sombra: lo de lejos, de noche (no se ve y se paga igual) y lo que va por el aire (lo que nada por
+				# arriba en el mar, los globos, el trineo): su sombra caía como una mancha enorme sobre el camino y
+				# tapaba la de Tiny (visto el 21/12/2026 en el mar: un octógono oscuro de tres carriles de ancho).
+				if not bool(zona.get("sombra", true)) or float(zona.get("y", 0.0)) > 2.0:
 					nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			break

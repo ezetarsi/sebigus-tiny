@@ -80,5 +80,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += luz_lugar(NORMAL, LIGHT, ATTENUATION);
+	DIFFUSE_LIGHT += luz_piso(NORMAL, LIGHT, ATTENUATION);
 }

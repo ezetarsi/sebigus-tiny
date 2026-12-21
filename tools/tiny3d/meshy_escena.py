@@ -33,8 +33,11 @@ socket.setdefaulttimeout(180)  # (sin tope, una descarga con la conexión cortad
 OUT = Path(__file__).resolve().parents[2] / "art_source" / "carrera"
 COST = {"imagen": 9, "modelo": 30}
 # Tope de este script (todo lo de los lugares de la Carrera): los 546 de la playa, la monedita y el corazón, más los
-# 1.482 de Dulces, Nieve y lo que cruza en la playa (38 cosas; OK de Ezequiel del 15/12/2026: "Y sí, pedí").
-BUDGET = 2028
+# 1.482 de Dulces, Nieve y lo que cruza en la playa (38 cosas; OK de Ezequiel del 15/12/2026: "Y sí, pedí"), más los
+# 780 del Parque (20 cosas; Ezequiel, 21/12/2026: "ya recargué los créditos de Meshy, completemos todos los modelos
+# que falten"; ese día el saldo era de 2.033 y lo que falta entre Parque, Bosque, Show y Mar, 2.847: se sube el tope
+# de a un lugar, a medida que se pide). Más 9: la imagen de la torre del Parque se repitió (vino con un paisaje de fondo).
+BUDGET = 2817
 IMG_MODEL = "nano-banana-pro"
 
 STYLE = ("Stylized 3D game asset for a cute children's mobile game about a fashion doll, in a sunny summer beach "
@@ -308,7 +311,8 @@ COSAS = {
         "torre": {"alto": 1.9, "caras": 6000, "que": (
             "A tower of two big toy blocks stacked a little crooked, like chunky wooden baby blocks with rounded "
             "corners: the bottom one warm yellow with a big pink star embossed on its front, the top one turquoise "
-            "with a big white heart embossed on its front, and a bubblegum pink ball resting on top.")},
+            "with a big white heart embossed on its front, and a bubblegum pink ball resting on top. Only the "
+            "blocks, isolated: no scenery, no landscape and no other objects behind or around them.")},
         "valla": {"alto": 0.6, "caras": 4000, "que": (
             "A low toy hurdle: two short fat white posts with a turquoise ball on top, joined by one thick "
             "horizontal bar with wide bubblegum pink and white stripes. It is low: about knee height, much wider "

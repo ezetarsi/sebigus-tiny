@@ -1813,6 +1813,46 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
+- [ ] **Pedidos del 21/12/2026, mientras se trabajaba en los anuncios** (Ezequiel): "ya recargué los créditos de
+      Meshy, completemos todos los modelos que falten y mejoremos las sombras que se ven feas o flojas, sobretodo la
+      de tiny"; "También agreguemos rollers como un objeto que nos podemos encontrar en el juego de carrera, y que
+      duplique los puntos pero que tiny vaya mucho más rápido", "y con un efecto de velocidad, hay que animarla
+      andando en rollers", "y hay que hacer el modelo de rollers".
+      - **Meshy, ese día:** saldo 2.033 (2.000 del mes, que se renuevan el **21/01/2027**, y 33 fijos). Lo que
+        faltaba: Parque 20 (780), Bosque 13 (507), Show 13 (507) y Mar 27 (1.053) = 2.847, más los rollers: **no
+        alcanza para todo.** Pedido el **Parque entero: 789** (180 las 20 imágenes, 9 la de la torre repetida, que
+        vino con un paisaje de fondo, y 600 los 20 modelos); salió todo a la primera salvo esa imagen. **Quedan 1.244
+        (1.211 del mes + 33 fijos).** `BUDGET` de `meshy_escena.py`: 2.817, completo. Lámina de las imágenes:
+        `docs/carrera_parque_disenos.jpg`. Los modelos están en `art_source/carrera/parque/<cosa>/modelo.glb`
+        (**solo en esta PC**); **falta llevarlos al juego** (medidas en `LUGARES_COSAS`, `--lugares`, importar,
+        `tiene_modelos` y las recetas de las variantes de color). Lo que sigue, a decidir con él porque no alcanza:
+        rollers (unos 100), Bosque y Show (1.014) y dejar el Mar para la renovación; las descripciones de Bosque,
+        Show y Mar todavía no están escritas en `COSAS`.
+      - **Sombras de la Carrera (hecho en la PC; sin compilar ni medir en el celular).** Qué era: en el celular Godot
+        usa otros ajustes de sombra que en la PC (`directional_shadow/size.mobile` 2048 y
+        `soft_shadow_filter_quality.mobile` 0, filtro duro; en la PC, 4096 y filtro suave): por eso en mis capturas
+        se veían bien y en su celular la de Tiny era una mancha pálida, de borde escalonado, larga y lejos de sus
+        pies (se ve en `docs/carrera_dulces_celular_0251.jpg`). **Para ver en la PC lo que ve el celular:
+        `--sombras=2048,0`** (tamaño del mapa y filtro); con `,antes` al final, además, todo como hasta la 0.26.3
+        (sirve para comparar en el celular con la misma build). Qué se cambió: (1) `project.godot`: en el celular,
+        mapa de 4096 y filtro suave bajo (2), como en la PC; (2) el sol más alto (`SOL_PLAYA` (-0.5, 0.84, 0.22);
+        era (-0.62, 0.7, 0.36)): la sombra de Tiny mide algo menos de un metro y sale pegada a ella; el mapa cubre
+        32 m (eran 38), con menos desenfoque y menos corrimiento (`shadow_blur` 0,9, `shadow_normal_bias` 0,9,
+        `shadow_bias` 0,05); (3) la sombra que cae sobre el piso es más honda que el lado en sombra de las cosas
+        (`luz_piso` y `sombra_piso` en `lugar.gdshaderinc`; el camino y el terreno la usan; cada lugar puede poner
+        la suya en `DEFS`: el Bosque y el Mar, más suave); (4) Tiny conserva debajo de los pies la sombra redonda,
+        achicada, como sombra de apoyo (`CarreraTiny._apoyo`); (5) lo que va por el aire (zonas del decorado con
+        `y` de más de 2 m: lo que nada por arriba en el Mar, los globos, el trineo) ya no hace sombra: en el Mar
+        caía sobre el camino un octógono oscuro de tres carriles que tapaba a la de Tiny. Lámina antes y ahora
+        (Dulces, Playa y Parque, el mismo instante): `docs/carrera_sombras_antes_ahora.jpg`. Mirados también Nieve,
+        Mar, Show y Bosque. Scratchpad `sombras/s.sh <nombre> <nivel> <espera> [opciones]` (capturas de 1080 x
+        1920). **Falta medirlo en el celular** contra la 0.26.2 (o con `--sombras=2048,0,antes` en la misma build):
+        el mapa de 4096 y el filtro suave cuestan, y Dulces y Nieve ya iban a 20 ms por cuadro. Si no da: filtro
+        suave muy bajo (1) o mapa de 2048 con menos alcance. Sin hacer: una malla liviana solo para la sombra de
+        Tiny (hoy su sombra son unos 450 mil triángulos por cuadro).
+      - **Rollers: sin empezar.** Mirado: la biblioteca de animaciones de Meshy no tiene ninguna de patinar (solo
+        "Slide Light" y "Slide Right"); caminos: "Text to Motion" de Meshy (sin probar; ver Reglas, Meshy) o
+        armarla en Blender. Hace falta además un esqueleto nuevo en Meshy (5; el del 02/12 venció).
 - [ ] **Monetizar la app (21/12/2026): gratis, con anuncios que se eligen mirar, y tablas con todos y con amigos
       (decidido ese día: ver Reglas). Hecha la parte del juego del primer anuncio, con un anuncio simulado; falta la
       red de anuncios de verdad.** Ezequiel: "Quiero que moneticemos la app". Chocaba con la

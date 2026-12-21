@@ -56,7 +56,9 @@ const PIXELS_3D := 2500000.0   ## cuántos pixeles pinta como mucho la vista 3D 
 const DESLIZ := 55.0           ## px de diseño que se tiene que mover el dedo para que cuente como deslizar
 ## Hacia dónde está el sol de verdad (el de la playa): como el que usan los shaders de Tiny y del parque
 ## (-0.42, 0.78, 0.46), pero más de costado, así las sombras caen al lado de cada cosa y se ven.
-const SOL_PLAYA := Vector3(-0.62, 0.7, 0.36)
+## (21/12/2026: más alto que antes, que era (-0.62, 0.7, 0.36): la sombra de Tiny quedaba larga y lejos de sus pies,
+## tapando el carril de al lado; ahora mide algo menos de un metro y sale pegada a ella.)
+const SOL_PLAYA := Vector3(-0.5, 0.84, 0.22)
 const CAM_CORRE := [Vector3(0, 2.5, 4.1), Vector3(0, 0.8, -5.9)]   ## dónde está la cámara y adónde mira, corriendo
 const CAM_FIN := [Vector3(0, 1.45, 3.5), Vector3(0, 0.05, 0.0)]     ## en el festejo: más cerca, con Tiny arriba
 
@@ -271,14 +273,32 @@ func _build_aire() -> void:
 	sol.light_color = Color("fff4e0")
 	sol.shadow_enabled = "sombras" not in String(Game.args.get("sin", ""))
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sol.directional_shadow_max_distance = 38.0
+	# (21/12/2026: el mapa de sombras cubre menos metros, así cada sombra tiene más detalle; menos desenfoque y menos
+	# corrimiento, para que no se coma los brazos y las piernas. El tamaño del mapa y el filtro son ajustes del
+	# proyecto: ver project.godot, [rendering].)
+	sol.directional_shadow_max_distance = 32.0
 	sol.directional_shadow_fade_start = 0.8
-	sol.shadow_bias = 0.06
-	sol.shadow_normal_bias = 1.2
-	sol.shadow_blur = 1.2
+	sol.shadow_bias = 0.05
+	sol.shadow_normal_bias = 0.9
+	sol.shadow_blur = 0.9
 	sol.visible = false
+	# prueba: --sombras=<tamaño del mapa>,<filtro 0-5> pone esos ajustes de sombra del motor. En el celular Godot usa
+	# otros que en la PC (ver project.godot): --sombras=2048,0 muestra en la PC lo que se veía en el celular hasta la
+	# 0.26.3 (mapa de 2048 px y filtro duro).
+	# Con ",antes" al final (--sombras=2048,0,antes), además, todo lo demás como era: el sol más bajo, la sombra
+	# clara sobre el piso y sin la sombra de apoyo de Tiny. Sirve para comparar en el mismo celular y con la misma build.
+	if Game.args.has("sombras"):
+		var ps := String(Game.args["sombras"]).split(",")
+		RenderingServer.directional_shadow_atlas_set_size(int(ps[0]), true)
+		RenderingServer.directional_soft_shadow_filter_set_quality((int(ps[1]) if ps.size() > 1 else 0) as RenderingServer.ShadowQuality)
 	view.add_child(sol)
 	sol.look_at_from_position(Vector3.ZERO, -SOL_PLAYA)
+	if String(Game.args.get("sombras", "")).ends_with("antes"):  # prueba: el sol y sus sombras como hasta la 0.26.3
+		sol.directional_shadow_max_distance = 38.0
+		sol.shadow_bias = 0.06
+		sol.shadow_normal_bias = 1.2
+		sol.shadow_blur = 1.2
+		sol.look_at_from_position(Vector3.ZERO, -Vector3(-0.62, 0.7, 0.36))
 	camara = Camera3D.new()
 	camara.keep_aspect = Camera3D.KEEP_WIDTH  # el ancho que se ve es siempre el mismo: los tres carriles
 	camara.fov = 38.0

@@ -63,6 +63,7 @@ var _pedidas: Array[String] = []          ## lo pedido en otro hilo y todavía s
 var _retenidas: Array[Resource] = []      ## lo retirado para armarla en otro hilo (así load() lo encuentra en memoria)
 var _datos := {}
 var _sombra: MeshInstance3D
+var _apoyo := 1.0  ## tamaño de la sombra redonda: entera sin sol; con sol, chica (el apoyo bajo los pies: ver sombra_real)
 var _salto_t := 0.0
 var _salto_apuro := 1.0  ## si se pide agacharse en el aire, el salto termina más rápido
 var _desliza_t := 0.0    ## segundos desde que se tiró
@@ -146,7 +147,11 @@ func sombra_real(si: bool) -> void:
 		return
 	for m: MeshInstance3D in _giro.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = _sombreo() if not String(m.name).begins_with("mechones") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_sombra.visible = not si
+	# Con sol, la sombra redonda no se va: queda chica, debajo de los pies, como sombra de apoyo. La sombra de verdad
+	# sola (que sale hacia el costado) dejaba a Tiny como flotando sobre el piso.
+	_apoyo = 0.6 if si else 1.0
+	if String(Game.args.get("sombras", "")).ends_with("antes"):  # prueba: sin la sombra de apoyo, como hasta la 0.26.3
+		_sombra.visible = not si
 
 
 func _sombreo() -> GeometryInstance3D.ShadowCastingSetting:
@@ -506,7 +511,7 @@ func avanzar(delta: float, paso: float, ritmo: float) -> void:
 	x = lerpf(_desde_x, carril * paso, k)
 	position.x = x
 	if _festeja:
-		_sombra.scale = Vector3.ONE
+		_sombra.scale = Vector3.ONE * _apoyo
 		return
 	# Se inclina hacia donde va y gira un poco el cuerpo mientras cambia de carril.
 	var ladeo := _lado * sin(_cambio * PI)
@@ -527,9 +532,9 @@ func avanzar(delta: float, paso: float, ritmo: float) -> void:
 	else:
 		_ritmo = lerpf(_ritmo, ritmo, 1.0 - exp(-delta * 8.0))
 		anim.speed_scale = clampf(_ritmo, 0.35, 1.6)
-	_sombra.scale = Vector3.ONE * (1.0 - 0.35 * pies / SALTO_PIES)
+	_sombra.scale = Vector3.ONE * _apoyo * (1.0 - 0.35 * pies / SALTO_PIES)
 	if deslizando:  # (acostada: la sombra redonda se alarga)
-		_sombra.scale = Vector3(1.0, 1.0, 1.7 if agachada else 1.3)
+		_sombra.scale = Vector3(1.0, 1.0, 1.7 if agachada else 1.3) * _apoyo
 	if _destello > 0.0:
 		_destello = maxf(_destello - delta * 3.2, 0.0)
 		for m in _mats + _mats_skin:
