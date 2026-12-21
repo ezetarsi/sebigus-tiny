@@ -1494,6 +1494,21 @@ LUGARES_COSAS = {
         "arbol": {"alto": 3.5}, "reno": {"alto": 2.0}, "santa": {"alto": 2.05}, "pino": {"alto": 2.8},
         "farol": {"alto": 2.3}, "casita": {"alto": 2.9}, "iglu": {"ancho": 2.6}, "isla": {"alto": 2.2},
     },
+    # El Fondo del mar (21/12/2026): igual. Lo que nada o flota lleva "piso" (dónde queda lo más bajo respecto del
+    # origen, que va en el cuerpo) y tiene que mirar hacia +x ("gira", si vino mirando para otro lado).
+    "mar": {
+        "cofre": {"alto": 1.21, "max_ancho": 1.42}, "coral": {"alto": 0.87},
+        "ancla": {"alto": 1.92, "max_ancho": 1.42}, "anfora": {"alto": 1.69, "max_ancho": 1.42},
+        "almeja": {"ancho": 1.09}, "rodante": {"ancho": 1.23},
+        "pececito": {"ancho": 0.42, "piso": -0.16}, "pez": {"ancho": 1.32, "piso": -0.4},
+        "mantarraya": {"ancho": 3.0, "piso": -0.2}, "tortuga": {"ancho": 1.83, "piso": -0.3},
+        "ballena": {"ancho": 7.0, "piso": -1.15}, "medusa": {"alto": 1.71, "piso": -1.29},
+        "alga": {"alto": 2.4}, "roca": {"ancho": 1.76}, "estrella": {"ancho": 0.68},
+        "barco": {"alto": 4.47, "piso": -0.3}, "anemona": {"alto": 1.02}, "cerebro": {"ancho": 1.12},
+        "tubos": {"alto": 0.98}, "abanico": {"alto": 1.29}, "caracola": {"ancho": 1.11}, "perla": {"alto": 1.0},
+        "columna": {"alto": 3.22}, "columna_rota": {"alto": 1.81}, "burbujero": {"ancho": 0.84},
+        "pulpo": {"ancho": 1.71}, "cofre_abierto": {"alto": 1.34},
+    },
     # El Parque (21/12/2026): igual, con las medidas de sus piezas armadas a mano. Las variantes de color (regalo,
     # árbol, casita, globo aerostático) salen del mismo modelo en el juego (CarreraLugar.RECETAS). Los banderines y
     # el arco de la llegada (que arma CarreraMundo para todos los lugares) todavía no se usan.

@@ -33,6 +33,18 @@ vec3 luz_lugar(vec3 n, vec3 hacia_luz, float sombra) {
 	return mix(luz_sombra, luz_sol, smoothstep(0.2, 0.92, media) * sombra);
 }
 
+// La luz de un modelo de Meshy: más suave que la de las piezas armadas a mano, para que en el juego se parezca a su
+// imagen de diseño (Ezequiel, 21/12/2026: "Que los modelos sean lo MÁS parecido posible a tus diseños"). Medido ese
+// día en el Parque: con la luz de siempre salían entre un 35 y un 70 % más saturados que el diseño, un 8 % más
+// claros y chatos. Acá: un degradé ancho de la sombra a la luz (las formas redondas se leen), apenas menos luz y un
+// brillo suave, como de juguete. (`hacia_ojo`: VIEW.)
+vec3 luz_modelo(vec3 n, vec3 hacia_luz, vec3 hacia_ojo, float sombra) {
+	float media = dot(n, hacia_luz) * 0.5 + 0.5;
+	vec3 luz = mix(luz_sombra, luz_sol, smoothstep(0.06, 1.0, media) * sombra);
+	float brillo = pow(max(dot(n, normalize(hacia_luz + hacia_ojo)), 0.0), 26.0) * 0.14 * sombra;
+	return luz * 0.95 + vec3(brillo);
+}
+
 // La luz sobre el piso (el camino y el terreno): igual, pero la sombra que le cae encima (la de Tiny, la de las cosas)
 // es más honda que el lado en sombra de las cosas: `sombra_piso` multiplica al color de sombra del lugar. Con la sombra
 // tan clara como el lado oscuro de un objeto, sobre el piso casi no se leía (Ezequiel, 21/12/2026: "mejoremos las

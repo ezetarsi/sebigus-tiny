@@ -14,8 +14,16 @@ uniform float flota = 0.0;   // 1: no nada de lado a lado; sube y baja y late (l
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float con_textura = 0.0;  // 1: el color sale de la textura del modelo (los de Meshy)
 uniform float viveza = 1.0;
+uniform float matiz = 0.0;   // corre el matiz del modelo (en vueltas), como en lugar_cosa: sus variantes de color
 
 varying float propia;
+
+// Gira el color alrededor del gris (corre el matiz sin cambiar cuán claro es).
+vec3 girar_matiz(vec3 c, float vueltas) {
+	float a = vueltas * 6.2831853;
+	vec3 k = vec3(0.57735);
+	return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a));
+}
 
 void vertex() {
 	propia = 1.0 - step(0.75, COLOR.a);
@@ -51,6 +59,9 @@ void fragment() {
 	vec3 c = entra_color(COLOR.rgb, OUTPUT_IS_SRGB);
 	if (con_textura > 0.5) {
 		c = texture(albedo_tex, UV).rgb;
+		if (matiz != 0.0) {
+			c = girar_matiz(c, matiz);
+		}
 		float gris = dot(c, vec3(0.299, 0.587, 0.114));
 		c = max(mix(vec3(gris), c, viveza), vec3(0.0));
 	}
@@ -60,5 +71,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += luz_lugar(NORMAL, LIGHT, ATTENUATION);
+	DIFFUSE_LIGHT += con_textura > 0.5 ? luz_modelo(NORMAL, LIGHT, VIEW, ATTENUATION) : luz_lugar(NORMAL, LIGHT, ATTENUATION);
 }

@@ -159,6 +159,10 @@ const DEFS := {
 ## Los modelos de Meshy de los lugares (tools/tiny3d/meshy_escena.py; los deja listos tools/build_assets.py
 ## --lugares): assets/carrera/<lugar>/<cosa>.glb y cosas.json, que dice cuáles hay.
 const CARPETA := "res://assets/carrera/"
+## Cuánta saturación llevan los modelos en el juego (1 = la de su textura). Eran 1,1 y 0,82: medido contra las
+## imágenes de diseño el 21/12/2026, salían mucho más fuertes (el rosa pastel, fucsia). Ver luz_modelo.
+const VIVEZA_MODELO := 0.8
+const VIVEZA_VARIANTE := 0.7  ## las variantes de color (con el matiz corrido), un poco menos todavía
 ## Con modelos, las piezas que no son "el modelo de ese nombre tal cual": copias de un modelo movidas, giradas, de
 ## otro tamaño o con el matiz corrido. Así un modelo sirve para sus variantes de color (el osito rojo, verde y
 ## amarillo), sus pilas (los regalos) y sus grupos (las gomitas), sin pedir más modelos.
@@ -185,6 +189,49 @@ const RECETAS := {
 	},
 	# El Parque (21/12/2026): los regalos, los árboles y las casitas de tres colores salen de un modelo cada uno (rosa
 	# como vino, turquesa y lila), y los dos globos aerostáticos, del mismo.
+	# El Fondo del mar (21/12/2026). Las variantes de color salen del mismo modelo con el matiz corrido (el coral
+	# naranja rosado como vino, lila y rosa; el pez rosa y azul; la medusa rosa y celeste...). Los cardúmenes y el
+	# cardumen largo que cruza de costado ("pasa") son copias del pececito, que mira hacia +x.
+	"mar": {
+		"coral_b": [["coral", Vector3.ZERO, Vector3.ZERO, 1.0, 0.73]],
+		"coral_alto": [["coral", Vector3.ZERO, Vector3.ZERO, 1.5, 0.89]],
+		"anemona_b": [["anemona", Vector3.ZERO, Vector3.ZERO, 1.0, 0.76]],
+		"tubos_b": [["tubos", Vector3.ZERO, Vector3.ZERO, 1.0, 0.3]],
+		"abanico_b": [["abanico", Vector3.ZERO, Vector3.ZERO, 1.0, 0.74]],
+		"pez_a": [["pez", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
+		"pez_b": [["pez", Vector3.ZERO, Vector3.ZERO, 1.0, 0.68]],
+		"medusa_b": [["medusa", Vector3.ZERO, Vector3.ZERO, 1.0, 0.667]],
+		"cardumen": [["pececito", Vector3(1.05, 0.1, 0.0), Vector3.ZERO, 1.0, 0.0],
+			["pececito", Vector3(0.55, -0.22, 0.3), Vector3.ZERO, 0.85, 0.0],
+			["pececito", Vector3(0.5, 0.3, -0.32), Vector3.ZERO, 0.9, 0.0],
+			["pececito", Vector3(0.0, 0.02, 0.05), Vector3.ZERO, 1.1, 0.0],
+			["pececito", Vector3(-0.1, -0.3, -0.38), Vector3.ZERO, 0.8, 0.0],
+			["pececito", Vector3(-0.55, 0.25, 0.36), Vector3.ZERO, 0.9, 0.0],
+			["pececito", Vector3(-0.65, -0.12, -0.1), Vector3.ZERO, 1.0, 0.0],
+			["pececito", Vector3(-1.1, 0.08, 0.2), Vector3.ZERO, 0.85, 0.0]],
+		"cardumen_b": [["pececito", Vector3(1.05, -0.05, 0.1), Vector3.ZERO, 0.95, 0.45],
+			["pececito", Vector3(0.6, 0.26, -0.28), Vector3.ZERO, 0.85, 0.45],
+			["pececito", Vector3(0.45, -0.25, 0.32), Vector3.ZERO, 1.0, 0.45],
+			["pececito", Vector3(0.0, 0.1, -0.05), Vector3.ZERO, 1.1, 0.45],
+			["pececito", Vector3(-0.2, -0.28, 0.38), Vector3.ZERO, 0.8, 0.45],
+			["pececito", Vector3(-0.5, 0.3, -0.34), Vector3.ZERO, 0.9, 0.45],
+			["pececito", Vector3(-0.7, -0.08, 0.12), Vector3.ZERO, 1.0, 0.45],
+			["pececito", Vector3(-1.1, 0.12, -0.18), Vector3.ZERO, 0.85, 0.45]],
+		"pasa": [["pececito", Vector3(-2.0, 0.05, 0.0), Vector3.ZERO, 1.0, 0.0],
+			["pececito", Vector3(-1.7, -0.3, 0.14), Vector3.ZERO, 0.85, 0.45],
+			["pececito", Vector3(-1.4, 0.26, -0.12), Vector3.ZERO, 0.9, 0.0],
+			["pececito", Vector3(-1.1, -0.08, 0.1), Vector3.ZERO, 1.05, 0.2],
+			["pececito", Vector3(-0.8, -0.36, -0.14), Vector3.ZERO, 0.85, 0.0],
+			["pececito", Vector3(-0.5, 0.2, 0.12), Vector3.ZERO, 0.95, 0.45],
+			["pececito", Vector3(-0.2, -0.12, -0.1), Vector3.ZERO, 1.1, 0.0],
+			["pececito", Vector3(0.1, 0.3, 0.14), Vector3.ZERO, 0.85, 0.2],
+			["pececito", Vector3(0.4, -0.3, 0.0), Vector3.ZERO, 0.95, 0.0],
+			["pececito", Vector3(0.7, 0.04, -0.14), Vector3.ZERO, 1.05, 0.45],
+			["pececito", Vector3(1.0, 0.32, 0.1), Vector3.ZERO, 0.85, 0.0],
+			["pececito", Vector3(1.3, -0.22, -0.08), Vector3.ZERO, 0.95, 0.2],
+			["pececito", Vector3(1.6, 0.1, 0.12), Vector3.ZERO, 1.0, 0.0],
+			["pececito", Vector3(1.95, -0.1, -0.04), Vector3.ZERO, 0.9, 0.45]],
+	},
 	"parque": {
 		"regalo_0": [["regalo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
 		"regalo_1": [["regalo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.57]],
@@ -199,8 +246,16 @@ const RECETAS := {
 		"globo_1": [["globo", Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]],
 	},
 }
-const NADAN := ["trineo_volador"]  ## las recetas que van con el material de lo que cruza el cielo (lugar_nada)
-const DERIVAN := ["globo_0", "globo_1"]  ## las que van a la deriva por el cielo (lugar_nada con `flota` en 2)
+## Cómo se mueve cada pieza hecha con modelos (lo que no figura va quieto): "nada" (va y viene de costado y se da
+## vuelta en la punta: mira hacia +x), "flota" (sube y baja latiendo: las medusas), "deriva" (va a la deriva por el
+## cielo: los globos) y "mece" (se hamaca con la corriente: las algas).
+const MODOS := {
+	"nieve": {"trineo_volador": "nada"},
+	"parque": {"globo_0": "deriva", "globo_1": "deriva"},
+	"mar": {"pez_a": "nada", "pez_b": "nada", "cardumen": "nada", "cardumen_b": "nada", "mantarraya": "nada",
+		"tortuga": "nada", "ballena": "nada", "medusa": "flota", "medusa_b": "flota",
+		"alga": "mece", "anemona": "mece", "anemona_b": "mece", "abanico": "mece", "abanico_b": "mece"},
+}
 
 var id := ""
 var datos: Dictionary
@@ -467,14 +522,17 @@ func poner_modelos() -> void:
 		nodo.free()
 	var recetas: Dictionary = RECETAS.get(id, {})
 	var puestas := 0
+	var modos: Dictionary = MODOS.get(id, {})
 	for nombre: String in _a_mano:
 		var m: ArrayMesh = null
+		var modo := String(modos.get(nombre, ""))
 		if recetas.has(nombre):
-			m = _armar_receta(recetas[nombre], mallas, texturas, nombre in NADAN or nombre in DERIVAN,
-					2.0 if nombre in DERIVAN else 0.0)
+			m = _armar_receta(recetas[nombre], mallas, texturas, modo)
+		elif mallas.has(nombre) and modo != "":  # (el modelo tal cual, pero se mueve: con su propio material)
+			m = _armar_receta([[nombre, Vector3.ZERO, Vector3.ZERO, 1.0, 0.0]], mallas, texturas, modo)
 		elif mallas.has(nombre):
 			m = mallas[nombre]
-			m.surface_set_material(0, _mat_modelo(texturas.get(nombre), 0.0, false))
+			m.surface_set_material(0, _mat_modelo(texturas.get(nombre), 0.0))
 			while m.get_surface_count() > 1:  # (las chispas de una vez anterior)
 				m.surface_remove(m.get_surface_count() - 1)
 		if m == null:
@@ -515,17 +573,18 @@ func pares() -> Dictionary:
 
 
 ## El material de un modelo: su textura, con el matiz corrido si es una variante de color.
-func _mat_modelo(textura: Texture2D, matiz: float, nada: bool, flota := 0.0) -> ShaderMaterial:
-	var clave := "%d/%.3f/%s/%.1f" % [textura.get_instance_id() if textura != null else 0, matiz, nada, flota]
+func _mat_modelo(textura: Texture2D, matiz: float, modo := "") -> ShaderMaterial:
+	var nada := modo in ["nada", "flota", "deriva"]
+	var clave := "%d/%.3f/%s" % [textura.get_instance_id() if textura != null else 0, matiz, modo]
 	if not _mats_modelos.has(clave):
 		# (una variante de color, con el matiz corrido, va menos saturada: el osito verde salía fluorescente)
-		var valores := {"con_textura": 1.0, "viveza": 1.1 if matiz == 0.0 else 0.82}
+		var valores := {"con_textura": 1.0, "viveza": VIVEZA_MODELO if matiz == 0.0 else VIVEZA_VARIANTE}
 		if nada:
 			valores.merge(datos.get("nada", {}))
-			if flota > 0.0:
-				valores["flota"] = flota
-		else:
-			valores["matiz"] = matiz
+			valores["flota"] = {"nada": 0.0, "flota": 1.0, "deriva": 2.0}[modo]
+		elif modo == "mece":
+			valores["mece"] = 1.0
+		valores["matiz"] = matiz
 		var m := _mat("res://scripts/carrera/lugar_nada.gdshader" if nada else "res://scripts/carrera/lugar_cosa.gdshader", valores)
 		m.set_shader_parameter("albedo_tex", textura)
 		_mats_modelos[clave] = m
@@ -534,14 +593,14 @@ func _mat_modelo(textura: Texture2D, matiz: float, nada: bool, flota := 0.0) -> 
 
 ## Una pieza hecha con copias de modelos (ver RECETAS): cada copia movida, girada y a su tamaño; las del mismo modelo
 ## y el mismo matiz van juntas en una superficie.
-func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, nada: bool, flota := 0.0) -> ArrayMesh:
+func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo := "") -> ArrayMesh:
 	var grupos := {}  # material -> los datos juntos: [vértices, normales, uv, índices]
 	for copia: Array in receta:
 		var modelo := String(copia[0])
 		if not mallas.has(modelo):
 			return null
 		var a: Array = (mallas[modelo] as ArrayMesh).surface_get_arrays(0)
-		var material := _mat_modelo(texturas.get(modelo), float(copia[4]), nada, flota)
+		var material := _mat_modelo(texturas.get(modelo), float(copia[4]), modo)
 		if not grupos.has(material):
 			grupos[material] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
 		var g: Array = grupos[material]

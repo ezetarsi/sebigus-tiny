@@ -195,6 +195,16 @@ Primero Android; iOS cuando la versión de Android esté aprobada.
   dinámica, etc"). Los lugares nuevos, sus obstáculos y su decorado van con modelos de verdad (Meshy, con el
   costo a la vista y su OK), materiales trabajados y un sol con sombras; las formas simples, solo de piezas
   provisorias mientras llegan los modelos. Lo que cuesta se mide en el celular.
+- **Los modelos, lo más parecido posible a sus diseños** (Ezequiel, 21/12/2026, al ver la lámina de las 27
+  imágenes del Mar: "Que los modelso sean lo MÁS parecido posible a tus diseños, están increíbles tus diseños"; y
+  preguntó: "Cuando pasas el prompt para el modelo 3D, pasás solo la descripción o también esa imagen que
+  armaste?"). El 3D se pide **solo con la imagen** (Image to 3D, sin texto; la descripción es para generar la
+  imagen). Cada modelo se compara en el juego con su imagen de diseño (forma, colores, brillo) antes de darlo por
+  bueno, y lo que se aleje se corrige: primero gratis (el material del juego: saturación, brillo, luz), después
+  con créditos si hace falta (rehacer la malla con más triángulos, 5; repetir el modelo, 30). Lo que juega en
+  contra, a tener a la vista: la malla liviana (`caras`), que se pide así por el celular; `remove_lighting`, que
+  saca de la textura el sombreado suave del diseño (el juego pone su luz), e `image_enhancement`, con el que
+  Meshy retoca la imagen antes de modelar. Vale para todos los lugares, también los ya hechos.
 - **La mejor configuración, siempre** (Ezequiel, 15/11/2026: "Siempre usá la mejor configuración posible, la de
   mejor resultados, no escatimes"): en Meshy, en los renders y en las simulaciones se elige y se propone la opción
   que da el mejor resultado, no la más barata ni la más rápida. Siguen en pie el costo a la vista y su OK escrito

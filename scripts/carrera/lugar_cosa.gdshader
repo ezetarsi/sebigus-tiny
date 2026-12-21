@@ -51,5 +51,6 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += luz_lugar(NORMAL, LIGHT, ATTENUATION);
+	// (los modelos de Meshy, con su luz más suave: ver luz_modelo)
+	DIFFUSE_LIGHT += con_textura > 0.5 ? luz_modelo(NORMAL, LIGHT, VIEW, ATTENUATION) : luz_lugar(NORMAL, LIGHT, ATTENUATION);
 }
