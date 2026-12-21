@@ -61,7 +61,7 @@ from types import SimpleNamespace
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Quaternion, Vector, kdtree
+from mathutils import Matrix, Quaternion, Vector, kdtree
 from mathutils.bvhtree import BVHTree
 
 MODELO = os.environ.get("TINY_MODELO", "4")
@@ -183,6 +183,117 @@ def whole_frames(act) -> None:
 # no solo el avance a velocidad pareja. La deslizada arranca con un envión y después frena: sacándole una velocidad
 # pareja, Tiny se adelantaba más de un metro y volvía (en la Carrera el mundo pasa a velocidad pareja).
 FLAT = ("desliza",)
+
+
+# Un tramo de una acción que pasa a ser un ciclo: nombre -> (desde, hasta), en segundos. El movimiento de patinar que
+# da Meshy a partir de un texto (meshy_anim.py --movimiento, 21/12/2026) dura 5 s, arranca de parada con un empujón
+# de costado y hace una ese: se toma una vuelta entera (un empujón con cada pierna) del tramo en que ya va derecho
+# (mirado en crudo con el scratchpad patina/ver.py: 120 cuadros a 24 por segundo). Cuál: el scratchpad patina/ciclo.py compara todos los pares de
+# cuadros (pose y velocidad de cada articulación respecto de la cadera) y del 89 al 113 es el que mejor cierra de los
+# que van derecho (3,9 cm de diferencia media); los de antes (65 a 92) cierran igual de bien pero ahí va cruzada, a
+# 49 grados de hacia donde mira. Además el cuerpo viene girado unos 13 grados todo el movimiento: straighten().
+CICLO = {"patina": (3.7083, 4.7083)}
+
+
+def _hips_curves(act):
+    rot = {fc.array_index: fc for fc in action_fcurves(act) if fc.data_path == 'pose.bones["Hips"].rotation_quaternion'}
+    loc = {fc.array_index: fc for fc in action_fcurves(act) if fc.data_path == 'pose.bones["Hips"].location'}
+    return rot, loc
+
+
+def straighten(arm, act) -> float:
+    """Endereza una acción: gira todo el cuerpo alrededor de la vertical para que el rumbo medio de la cadera (hacia
+    dónde mira) sea el del reposo. Devuelve los grados que giró. Solo toca las curvas de la cadera, que es la raíz."""
+    rot, loc = _hips_curves(act)
+    if len(rot) < 4 or len(loc) < 3:
+        return 0.0
+    base = arm.matrix_world @ arm.data.bones["Hips"].matrix_local       # del hueso en reposo al mundo
+    frames = sorted({int(round(kp.co.x)) for kp in rot[0].keyframe_points})
+
+    def basis(f):
+        m = Quaternion([rot[i].evaluate(f) for i in range(4)]).normalized().to_matrix().to_4x4()
+        m.translation = Vector([loc[i].evaluate(f) for i in range(3)])
+        return m
+
+    sx = sy = 0.0
+    for f in frames:        # el eje izquierda-derecha del mundo, llevado por el giro de la pose
+        x = (base @ basis(f) @ base.inverted()).to_3x3() @ Vector((1.0, 0.0, 0.0))
+        a = math.atan2(x.y, x.x)
+        sx += math.cos(a)
+        sy += math.sin(a)
+    mean = math.atan2(sy, sx)
+    fix = base.inverted() @ Matrix.Rotation(-mean, 4, "Z") @ base
+    new, last = {}, None
+    for f in frames:
+        b = fix @ basis(f)
+        q = b.to_quaternion()
+        if last is not None and last.dot(q) < 0.0:
+            q.negate()
+        last = q
+        new[f] = (q, b.to_translation())
+    for curves, k in ((rot, 0), (loc, 1)):
+        for i, fc in curves.items():
+            for kp in fc.keyframe_points:
+                v = new[int(round(kp.co.x))][k][i]
+                d = v - kp.co.y
+                for q in (kp.handle_left, kp.handle_right, kp.co):
+                    q.y += d
+            fc.update()
+    return math.degrees(mean)
+
+
+def center(arm, act) -> None:
+    """La cadera, en promedio, sobre su lugar de reposo (en planta): un tramo recortado arranca donde estaba."""
+    rot, loc = _hips_curves(act)
+    if len(loc) < 3:
+        return
+    to_world = arm.matrix_world.to_3x3() @ arm.data.bones["Hips"].matrix_local.to_3x3()
+    xs = [kp.co.x for kp in loc[0].keyframe_points]
+    mean = sum((to_world @ Vector([loc[i].evaluate(x) for i in range(3)]) for x in xs), Vector()) / len(xs)
+    mean.z = 0.0
+    off = to_world.inverted() @ mean
+    for i in range(3):
+        for kp in loc[i].keyframe_points:
+            for q in (kp.handle_left, kp.handle_right, kp.co):
+                q.y -= off[i]
+        loc[i].update()
+
+
+def crop(act, f0: int, f1: int) -> None:
+    """La acción pasa a ser su tramo [f0, f1], empezando en 0, con una clave por cuadro (se lee con evaluate: las
+    claves pueden venir a otro ritmo que el de la escena)."""
+    for fc in action_fcurves(act):
+        vals = [fc.evaluate(f) for f in range(f0, f1 + 1)]
+        fc.keyframe_points.clear()
+        fc.keyframe_points.add(len(vals))
+        for i, v in enumerate(vals):
+            kp = fc.keyframe_points[i]
+            kp.co = (i, v)
+            kp.interpolation = "LINEAR"
+        fc.update()
+
+
+def close_cycle(act, blend: int = 7) -> float:
+    """Cierra un ciclo: en los últimos `blend` cuadros cada curva se va acercando a su valor del primero, así el
+    último cuadro repite al primero. Los giros (cuaterniones) se cierran contra el mismo giro con el signo que les
+    queda más cerca. Devuelve lo más que hubo que corregir (en las unidades de las curvas: sirve de control)."""
+    by_path = {}
+    for fc in action_fcurves(act):
+        by_path.setdefault(fc.data_path, []).append(fc)
+    worst = 0.0
+    for path, fcs in by_path.items():
+        n = len(fcs[0].keyframe_points) - 1
+        first = [fc.keyframe_points[0].co.y for fc in fcs]
+        last = [fc.keyframe_points[n].co.y for fc in fcs]
+        sign = -1.0 if path.endswith("rotation_quaternion") and sum(a * b for a, b in zip(first, last)) < 0.0 else 1.0
+        for fc, a, b in zip(fcs, first, last):
+            gap = b - sign * a
+            worst = max(worst, abs(gap))
+            for i in range(max(n - blend, 0), n + 1):
+                u = (i - (n - blend)) / blend
+                fc.keyframe_points[i].co.y -= gap * u * u * (3.0 - 2.0 * u)
+            fc.update()
+    return worst
 
 
 def in_place(arm, act, fps: float, flat: bool = False):
@@ -3545,14 +3656,23 @@ def main():
         act = src_arm.animation_data.action
         act.name = name
         act.use_fake_user = True
+        if name in CICLO:       # un tramo que pasa a ser un ciclo (se toma antes de redondear las claves)
+            cuadros = [round(t * sc.render.fps / sc.render.fps_base) for t in CICLO[name]]
+            crop(act, *cuadros)
+            print(f"{name}: se toma el tramo de {cuadros[0]} a {cuadros[1]} ({cuadros[1] - cuadros[0]} cuadros)")
         whole_frames(act)
         apart = retarget(sc, arm, src_arm, act)
         if apart:
             print(f"{name}: viene con otro esqueleto de Meshy (los reposos difieren hasta {apart:.1f} grados): "
                   "pasada al esqueleto de siempre")
+        if name in CICLO:
+            print(f"{name}: enderezada {straighten(arm, act):.1f} grados")
         moved = in_place(arm, act, sc.render.fps / sc.render.fps_base, name in FLAT)
         if moved:
             speeds[name] = {"velocidad": round(moved[0], 2), "hacia": moved[1]}
+        if name in CICLO:
+            center(arm, act)
+            print(f"{name}: ciclo cerrado (lo más que hubo que corregir en una curva: {close_cycle(act):.3f})")
         acts.append(act)
         for o in new:
             bpy.data.objects.remove(o, do_unlink=True)

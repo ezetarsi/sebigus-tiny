@@ -13,6 +13,7 @@ uniform float metal = 1.0;     // cuánto refleja: las moneditas, mucho; el cora
 uniform float pulso = 0.0;     // cuánto late la luz propia (el corazón)
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float con_textura = 0.0;
+uniform float viveza = 1.0;     // cuánto color respecto de la textura (los rollers, menos: su textura vino más saturada que su diseño)
 
 const vec3 SOL = vec3(-0.42, 0.78, 0.46);  // hacia la luz (la misma del mundo)
 
@@ -35,6 +36,7 @@ void fragment() {
 	if (con_textura > 0.5) {
 		vec3 t = texture(albedo_tex, UV).rgb;
 		c = OUTPUT_IS_SRGB ? a_lineal(t) : t;
+		c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, viveza), vec3(0.0));
 	}
 	vec3 n = normalize(nw);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - pw);

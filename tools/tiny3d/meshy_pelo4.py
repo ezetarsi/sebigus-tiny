@@ -82,7 +82,7 @@ FALL = float(os.environ.get("MP_FALL", "1.0"))    # cuando la cabeza acelera hac
                        # (hasta 1 g; 1: del todo). Los resortes que le dan forma "sostienen" su peso: sin esto, en el aire
                        # (un salto) lo daban vuelta hacia arriba, como un paraguas. Así solo sube lo que la cabeza baja
                        # más rápido que una caída libre, y lo que lo levanta el aire al caer.
-CYCLES = ("correr", "caminar", "espera", "corre_salta")     # acciones que se repiten en ronda
+CYCLES = ("correr", "caminar", "espera", "corre_salta", "patina")     # acciones que se repiten en ronda
 ONCE = ("salto", "festejo", "caer", "valla")    # acciones de una sola vez (aunque terminen como empiezan)
 SPEED = {"correr": 3.0, "caminar": 1.2, "caer": 3.0, "corre_salta": 3.0}    # m/s que avanza Tiny en cada acción (el aire
                                                         # le viene de adelante)
@@ -91,6 +91,8 @@ SPEED = {"correr": 3.0, "caminar": 1.2, "caer": 3.0, "corre_salta": 3.0}    # m/
 _ADV = D / f"tiny_meshy{MODELO}_pesos_avance.json"
 ADVANCED = json.loads(_ADV.read_text()) if _ADV.exists() else {}
 SPEED.update({k: [d["velocidad"] * q for q in d["hacia"]] for k, d in ADVANCED.items()})
+# (patinando, en el juego va mucho más rápido que el movimiento que dio Meshy, 0,7 m/s: el aire, como a 5 m/s)
+SPEED["patina"] = 5.0
 
 
 def smoothstep(a, b, x):

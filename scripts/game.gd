@@ -70,7 +70,7 @@ func _ready() -> void:
 		var kv := a.strip_edges().trim_prefix("--").split("=", true, 1)
 		if kv[0] in ["scene", "shot", "wait", "level", "autoplay", "peek", "turn", "zoom", "blink", "talk", "accesorio",
 				"via", "frames", "every", "ajustes", "sin", "look", "tab", "bandeja", "grupo", "escala", "modelo", "pelo", "vivo",
-				"lupa", "avanza", "vista3d", "skin", "mini", "gira", "imagen", "rota", "festejo", "record", "ranking", "edad", "records", "pregunta", "largo", "lugar", "elige", "solo", "cuenta", "desafio", "modos", "cual", "tiny", "guia", "elegir", "piezas", "demo", "grande", "anuncios", "seguir", "sombras", "lod", "tinylod"]:
+				"lupa", "avanza", "vista3d", "skin", "mini", "gira", "imagen", "rota", "festejo", "record", "ranking", "edad", "records", "pregunta", "largo", "lugar", "elige", "solo", "cuenta", "desafio", "modos", "cual", "tiny", "guia", "elegir", "piezas", "demo", "grande", "anuncios", "seguir", "sombras", "lod", "tinylod", "rollers"]:
 			args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_largo = int(args.get("largo", _largo))
 	# Capturas a 1080 x 1920 aunque la ventana sea más chica (para la ficha de Play; las pantallas de la PC miden 1080

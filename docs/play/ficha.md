@@ -104,7 +104,8 @@ que cambiar, antes de subirla:
 | Descripción completa | Dice "Sin publicidad y sin compras" | Sacar "sin publicidad"; sigue sin compras |
 | Política de privacidad | No recopila nada | Versión nueva: nombra a la red de anuncios y a Play Games, y qué recibe cada uno |
 | Seguridad de los datos | No recopila ni comparte | Lo que declare la red de anuncios para pedidos dirigidos a chicos (se completa con su guía, al integrarla) |
-| ID de publicidad | No lo usa | Se revisa al integrar la red: a chicos, o a quien no dijo su edad, no se les puede transmitir |
+| ID de publicidad | No lo usa | No lo usa: la versión con anuncios saca del paquete el permiso del identificador de publicidad y pide todos los anuncios con trato de chicos |
+| Permisos | Ninguno | La biblioteca de anuncios suma acceso a internet y al estado de la red (y dos permisos internos de Android). La descripción dice "No pide datos personales ni permisos, y funciona sin conexión a internet": cambiar por "No pide datos personales" y "se puede jugar sin conexión" (sin conexión no aparece el botón del anuncio) |
 | Clasificación de contenido | Los jugadores no se comunican | Se revisa: las tablas muestran el nombre de Play Games de otros jugadores |
 
 Play recomienda avisarles a quienes ya juegan cuando una app empieza a usar anuncios.

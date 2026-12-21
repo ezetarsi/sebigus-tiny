@@ -8,8 +8,8 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 
 - **Motor:** Godot 4.7 (GDScript), renderer Mobile con respaldo OpenGL ES 3 para celulares viejos.
 - **Pantalla:** vertical, diseñada en 1080×1920 y adaptada a pantallas más altas (20:9).
-- **Plataforma:** Android primero (arm64 y armv7, paquete `ar.com.sebigus.tiny`, sin permisos). iOS viene después.
-- **Versión:** 0.26.3, de prueba. Todavía no está publicada en Google Play.
+- **Plataforma:** Android primero (arm64 y armv7, paquete `ar.com.sebigus.tiny`). iOS viene después.
+- **Versión:** 0.28.0, de prueba. Todavía no está publicada en Google Play.
 
 ## Los juegos
 
@@ -89,6 +89,7 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 - Tiny corre de espaldas por un camino de tres carriles. Deslizar el dedo a un costado cambia de carril, hacia arriba salta y hacia abajo se agacha y pasa deslizándose.
 - Hay cuatro tipos de obstáculos: los que se esquivan, los que se saltan, los que vienen rodando de frente y los que cruzan de costado a la altura de la cabeza.
 - Se juntan moneditas. Hay tres vidas y un corazón por carrera para recuperar una; al quedarse sin vidas no hay susto: Tiny frena, se da vuelta y se vuelve a intentar.
+- En cada carrera hay un par de rollers: al juntarlos Tiny se los pone y patina unos segundos, mucho más rápido, y cada monedita vale por dos.
 - Cuatro niveles, de 240 a 430 metros, con puntaje, estrellas y récord.
 - Un modo libre sin llegada: cada 168 metros hay un puesto de control que sube la dificultad y cambia de lugar.
 - Cinco conjuntos para elegir, modelados en 3D a partir de los looks de Diseño. Las polleras y el pelo se mueven con su propia física.
@@ -142,7 +143,7 @@ Cada nivel tiene su lugar (Fácil el parque, Medio la playa, Difícil los dulces
 ## Pensado para chicos
 
 - Botones grandes y casi nada de texto: lo que hay que hacer se entiende por los dibujos y por la voz.
-- Sin publicidad, sin compras y sin datos personales. El juego no pide ningún permiso.
+- Gratis, sin compras y sin datos personales. Los únicos anuncios son los que el jugador elige mirar (en la Carrera, al quedarse sin vidas, un botón para mirar uno y seguir): nada aparece solo. Todos los pedidos de anuncios van con trato de chicos y contenido para todo público. El único permiso es el acceso a internet que usa la biblioteca de anuncios; se puede jugar sin conexión.
 - Sin castigos y sin reloj a la vista mientras se juega.
 - La música arranca apagada y se prende desde los ajustes.
 - Los récords quedan guardados en el celular y se ven tocando el trofeo del inicio.

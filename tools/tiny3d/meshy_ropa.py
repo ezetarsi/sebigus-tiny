@@ -214,6 +214,11 @@ LOOKS = {
     },
     # Las zapatillas del look LUCY_TEEN: bajas, lisas, todas lilas. UNA sola, del recorte del look
     # (original_zapatillas_lila.jpg); ropa_calzado.py la espeja para el otro pie
+    # Los rollers (21/12/2026; Ezequiel: "hay que hacer el modelo de rollers", "diseñá vos"). No hay dibujo de Diseño:
+    # la imagen es un diseño propio (bota blanca, puntera y talón rosa, cordones lila, corazón, ruedas turquesa), hecha
+    # con meshy_escena.py (comun/rollers) y copiada acá como prenda.png. Solo se pide el paso "modelo": el mismo modelo
+    # sirve para los patines puestos y, alivianado, para el objeto que se junta en el camino.
+    "rollers": {"fuente": None, "caras": 9000},   # (la malla rehecha: va al juego tal cual, sin alivianar en Blender)
     "zapatillas_lila": {
         "fuente": "LUCY_TEEN.png",
         "prenda_de": "original_zapatillas_lila.jpg",

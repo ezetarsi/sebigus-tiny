@@ -49,6 +49,18 @@ const PUNTOS_PUESTO := 150     ## modo libre: por cada puesto de control que se 
 const LIBRE_TRAMO := 168.0     ## modo libre: metros entre un puesto de control y el otro (múltiplo del largo de un tramo del piso: el lugar cambia justo en el arco)
 const LIBRE_LUGARES := ["parque", "playa", "dulces", "bosque", "mar", "nieve", "pop"]  ## modo libre: el lugar de cada vuelta, en ronda
 const PUNTOS_VIDA_DE_MAS := 50 ## el corazón del camino, si ya se tenían las tres
+## Los rollers (Ezequiel, 21/12/2026: "agreguemos rollers como un objeto que nos podemos encontrar en el juego de
+## carrera, y que duplique los puntos pero que tiny vaya mucho más rápido", "y con un efecto de velocidad, hay que
+## animarla andando en rollers"). Un par de rollers por carrera en el camino (CarreraMundo); al juntarlos Tiny se los
+## pone y patina (CarreraTiny.rollers). Lo demás es decisión mía, y se puede cambiar: duran ROLLERS_DURA segundos (un
+## aro alrededor del "x2" se va vaciando, sin números); va ROLLERS_VEL veces más rápido, sin pasar de ROLLERS_VEL_MAX
+## m/s; cada monedita cuenta por ROLLERS_VALE (también el corazón que sobra); chocar cuesta una vida como siempre y
+## los rollers siguen puestos; se los saca al llegar o al quedarse sin vidas. Prueba: --rollers (los pone a los 14 m,
+## en el carril del medio) y --rollers=<segundos> (además, cuánto duran).
+const ROLLERS_DURA := 8.0
+const ROLLERS_VEL := 1.5
+const ROLLERS_VEL_MAX := 13.5
+const ROLLERS_VALE := 2
 const ESTRELLAS := [0.55, 0.8] ## parte del puntaje "ideal" (todas las moneditas que no son trampa, sin chocar) para la 2ª y la 3ª
 const RECORDS := "user://carrera.cfg"  ## el mejor puntaje y las estrellas de cada nivel
 const ANCHO_NIVELES := 878.0   ## ancho del cartel de niveles por dentro: dos fichas, o la fila de conjuntos
@@ -110,6 +122,10 @@ var fin_sigue: IconButton  ## "el nivel que sigue": no va en el último (repetir
 var fin_seguir: IconButton ## "mirar un anuncio y seguir": solo sin vidas, una vez por carrera y si hay anuncio
 var _siguio := false       ## ya se retomó esta carrera con un anuncio
 var _viendo := false       ## hay un anuncio en pantalla
+var _rollers := 0.0        ## segundos que quedan con los rollers puestos
+var _rollers_v := 0.0      ## de 0 a 1: cuánto del envión de los rollers (entra y sale de a poco)
+var multi: Multi           ## el "x2" con el aro que se va vaciando
+var rapido: Rapido         ## las rayitas de velocidad
 var vidas_ui: Vidas
 var fin_vidas: Vidas
 var fin_puntos: Label
@@ -386,6 +402,8 @@ func _sacar_mini() -> void:
 	_mini_modo = true
 	mundo.visible = false
 	tiny.posar(float(Game.args.get("gira", "0")))  # (--gira=<grados>: de costado o de espaldas, para revisar un conjunto)
+	if Game.args.has("rollers"):  # (prueba: con los rollers puestos; la cámara, en los pies)
+		tiny.rollers(true)
 	tiny.get_child(1).visible = false  # (su sombra)
 	view.size = Vector2i(360, 640)
 	view.scaling_3d_scale = 1.0
@@ -393,6 +411,9 @@ func _sacar_mini() -> void:
 	camara.fov = 14.0
 	camara.position = Vector3(0, 0.83, 4.3)
 	camara.look_at(Vector3(0, 0.83, 0))
+	if Game.args.has("rollers"):
+		camara.position = Vector3(0, 0.34, 2.5)
+		camara.look_at(Vector3(0, 0.3, 0))
 	for i in 20:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -487,6 +508,10 @@ func _apply_camera() -> void:
 	var pos: Vector3 = (CAM_CORRE[0] as Vector3).lerp(CAM_FIN[0], k)
 	var mira: Vector3 = (CAM_CORRE[1] as Vector3).lerp(CAM_FIN[1], k)
 	var corre := 1.0 - k
+	# (con los rollers la cámara se va un poco atrás y abre el ángulo: se siente más rápido)
+	var envion := smoothstep(0.0, 1.0, _rollers_v) * corre
+	pos += Vector3(0, 0.05, 0.25) * envion
+	camara.fov = 38.0 + 3.5 * envion
 	pos.x += _cam_x * corre
 	mira.x += _cam_x * 0.8 * corre
 	if _tiembla > 0.0:
@@ -496,6 +521,9 @@ func _apply_camera() -> void:
 
 
 func _build_hud() -> void:
+	rapido = Rapido.new()
+	rapido.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(rapido)
 	contador = Contador.new()
 	contador.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	contador.offset_left = -330
@@ -528,6 +556,14 @@ func _build_hud() -> void:
 	avance.offset_top = 250
 	avance.offset_bottom = 310
 	add_child(avance)
+	multi = Multi.new()
+	multi.anchor_left = 0.5
+	multi.anchor_right = 0.5
+	multi.offset_left = -90
+	multi.offset_right = 90
+	multi.offset_top = 326
+	multi.offset_bottom = 506
+	add_child(multi)
 	pista = Pista.new()
 	pista.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(pista)
@@ -753,6 +789,7 @@ func start_level(i: int) -> void:
 	if _cargando_nivel:  # (ya se eligió uno y se está cargando)
 		return
 	tiny.terminar_pedido()  # (un conjunto recién tocado que todavía se estaba cargando)
+	tiny.alistar_rollers()
 	libre = i >= LEVELS.size()
 	level = mini(i, LEVELS.size() - 1)
 	vuelta = 0
@@ -804,6 +841,9 @@ func start_level(i: int) -> void:
 	_quiere_saltar = 0.0
 	_quiere_agachar = 0.0
 	_agachadas = 0
+	_rollers = 0.0
+	_rollers_v = 0.0
+	multi.ocultar(true)
 	_cam_x = 0.0
 	_cam_fin = 0.0
 	tiny.carril = 0
@@ -1050,6 +1090,7 @@ func _process(delta: float) -> void:
 			else:
 				# (arranca de a poco y hacia el final va un poquito más rápido)
 				vel = float(lv.vel) * (1.0 + 0.12 * dist / mundo.largo) * smoothstep(0.0, 1.3, _t) * _freno
+			_con_rollers(delta)
 			_correr(delta)
 			if _piloto == 1:
 				_pilotear(delta)
@@ -1082,6 +1123,9 @@ func _process(delta: float) -> void:
 				_mostrar_fin()
 	if estado == Estado.LARGADA or estado == Estado.CORRIENDO:
 		_cam_fin = maxf(_cam_fin - delta / 0.7, 0.0)  # (solo hay algo que bajar al retomar después de un anuncio)
+	if estado != Estado.CORRIENDO and _rollers_v > 0.0:  # (el envión se va al terminar)
+		_rollers_v = maxf(_rollers_v - delta / 0.5, 0.0)
+	rapido.fuerza = _rollers_v if estado != Estado.ELEGIR else 0.0
 	_cam_x = lerpf(_cam_x, tiny.x * 0.55, 1.0 - exp(-delta * 7.0))
 	_apply_camera()
 	if Game.args.has("cuenta"):  # prueba: cada 3 s, cuánto se dibuja (lo que se ve y lo que hace sombra)
@@ -1130,7 +1174,7 @@ func _correr(delta: float) -> void:
 	avance.fraccion = clampf((dist - _vuelta_desde) / maxf(_puesto - _vuelta_desde, 1.0), 0.0, 1.0)
 	var n := mundo.juntar(dist, tiny.x, tiny.pies)
 	if n > 0:
-		monedas += n
+		monedas += n * (ROLLERS_VALE if _rollers > 0.0 else 1)
 		contador.valor = monedas
 		Sfx.play("moneda")
 		_racha += n
@@ -1150,21 +1194,65 @@ func _correr(delta: float) -> void:
 			vidas -= 1
 			vidas_ui.cuantas = vidas
 			if vidas <= 0:
+				_sacar_rollers()
 				_estado(Estado.SIN_VIDAS)
 				pista.ocultar()
 				Sfx.play("miss")
+	if estado == Estado.CORRIENDO and mundo.juntar_rollers(dist, tiny.x):
+		_ponerse_rollers()
 	if estado == Estado.CORRIENDO and mundo.juntar_vida(dist, tiny.x):  # el corazón del camino
 		Sfx.play("vida")
 		if vidas < VIDAS:
 			vidas += 1
 			vidas_ui.cuantas = vidas
 		else:  # ya tenía las tres: vale puntos
-			extra += PUNTOS_VIDA_DE_MAS
+			extra += PUNTOS_VIDA_DE_MAS * (ROLLERS_VALE if _rollers > 0.0 else 1)
 			vidas_ui.latir()
+
+
+## Con los rollers puestos: el tiempo que queda y el envión (la velocidad sube y baja de a poco).
+func _con_rollers(delta: float) -> void:
+	if _rollers > 0.0:
+		_rollers = maxf(_rollers - delta, 0.0)
+		multi.queda = _rollers / _rollers_dura()
+		if _rollers <= 0.0:
+			_sacar_rollers(true)
+	_rollers_v = move_toward(_rollers_v, 1.0 if _rollers > 0.0 else 0.0, delta / (0.45 if _rollers > 0.0 else 0.9))
+	if _rollers_v > 0.0:
+		var rapida := clampf(vel * ROLLERS_VEL, vel * 1.15, maxf(ROLLERS_VEL_MAX, vel * 1.15))
+		vel = lerpf(vel, rapida, _rollers_v)
+
+
+func _rollers_dura() -> float:
+	var prueba := String(Game.args.get("rollers", ""))
+	return float(prueba) if prueba.is_valid_float() and float(prueba) > 0.0 else ROLLERS_DURA
+
+
+func _ponerse_rollers() -> void:
+	_rollers = _rollers_dura()
+	_inmune = maxf(_inmune, 0.9)  # (un momento sin chocar, mientras toma velocidad)
+	tiny.rollers(true)
+	multi.mostrar()
+	Sfx.play("rollers")
+	if OS.is_debug_build():
+		print("carrera: rollers a los %d m · %.1f s · patina: %s · iba a %.1f m/s" % [int(dist), _rollers, tiny.con_rollers, vel])
+
+
+func _sacar_rollers(avisa := false) -> void:
+	if _rollers <= 0.0 and not tiny.con_rollers:
+		return
+	_rollers = 0.0
+	tiny.rollers(false)
+	multi.ocultar()
+	if avisa:  # (se terminaron solos: un "pop" suave avisa)
+		Sfx.play("pop")
+	if OS.is_debug_build():
+		print("carrera: se sacó los rollers a los %d m · iba a %.1f m/s · moneditas %d" % [int(dist), vel, monedas])
 
 
 func _llegar() -> void:
 	_estado(Estado.LLEGANDO)
+	_sacar_rollers()
 	llego = true
 	pista.ocultar()
 	Sfx.play("win")
@@ -1367,6 +1455,9 @@ func _pilotear(delta: float) -> void:
 func _codiciar(delta: float) -> void:
 	_piloto_t -= delta
 	var m := mundo.moneda_proxima(dist, 7.0)
+	var r := mundo.rollers_proximos(dist, 9.0)  # (los rollers, antes que las moneditas)
+	if not r.is_empty():
+		m = {"s": r.s, "x": r.x, "y": CarreraMundo.MONEDA_Y}
 	if m.is_empty():
 		return
 	var c := clampi(roundi(float(m.x) / CarreraMundo.CARRIL), -1, 1)
@@ -1934,3 +2025,99 @@ class SkinCarta extends Control:
 			var ancho := alto * r.size.x / r.size.y
 			draw_texture_rect_region(imagen, r.grow(-10.0),
 				Rect2((imagen.get_width() - ancho) / 2.0, imagen.get_height() - alto, ancho, alto))
+
+
+## El "x2" de los rollers: lo que se junta vale doble mientras el aro tenga color (se va vaciando: sin números ni
+## cuenta regresiva). Al final late un poquito.
+class Multi extends Control:
+	var queda := 1.0
+	var _entra := 0.0
+	var _t := 0.0
+	var _puesto := false
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		visible = false
+
+	func mostrar() -> void:
+		visible = true
+		_puesto = true
+		queda = 1.0
+		_t = 0.0
+
+	func ocultar(ya := false) -> void:
+		_puesto = false
+		if ya:
+			_entra = 0.0
+			visible = false
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_t += delta
+		_entra = move_toward(_entra, 1.0 if _puesto else 0.0, delta / 0.2)
+		if not _puesto and _entra <= 0.0:
+			visible = false
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var k := _entra + 0.22 * sin(_entra * PI)  # entra con un rebote
+		if queda < 0.25 and _puesto:
+			k *= 1.0 + 0.05 * sin(_t * 10.0)
+		var r := minf(size.x, size.y) * 0.5 * 0.78 * k
+		if r < 2.0:
+			return
+		draw_circle(c + Vector2(0, 7), r + 11.0, Color(0.29, 0.16, 0.43, 0.2))
+		draw_circle(c, r + 11.0, Color.WHITE)
+		draw_circle(c, r, UI.PINK)
+		draw_arc(c, r * 0.74, deg_to_rad(205.0), deg_to_rad(262.0), 14, Color(1, 1, 1, 0.5), r * 0.13, true)
+		if queda > 0.0:
+			draw_arc(c, r + 5.5, -PI / 2.0, -PI / 2.0 + TAU * queda, 56, UI.TURQ, 9.0, true)
+		var font := get_theme_default_font()
+		var alto := int(r * 0.98)
+		var ancho := font.get_string_size("x2", HORIZONTAL_ALIGNMENT_LEFT, -1, alto).x
+		var pos := c + Vector2(-ancho / 2.0, alto * 0.33)
+		draw_string_outline(font, pos, "x2", HORIZONTAL_ALIGNMENT_LEFT, -1, alto, 10, Color("b23c86"))
+		draw_string(font, pos, "x2", HORIZONTAL_ALIGNMENT_LEFT, -1, alto, Color.WHITE)
+
+
+## Las rayitas de velocidad de cuando va con los rollers: salen del medio hacia los bordes de la pantalla (ahí no
+## tapan ni a Tiny ni el camino). Un solo dibujo de unas pocas líneas: no cuesta nada.
+class Rapido extends Control:
+	const N := 36
+	var fuerza := 0.0
+	var _t := 0.0
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _process(delta: float) -> void:
+		var se_ve := fuerza > 0.01
+		if se_ve != visible:
+			visible = se_ve
+		if se_ve:
+			_t += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.47)
+		var largo := size.length() * 0.5
+		var puntos := PackedVector2Array()
+		var colores := PackedColorArray()
+		for i in N:
+			var h := fposmod(sin(float(i) * 12.9898) * 43758.5453, 1.0)
+			var h2 := fposmod(sin(float(i) * 78.233) * 12345.678, 1.0)
+			var ang := (float(i) + h * 0.8) / float(N) * TAU
+			var fase := fposmod(_t * (1.5 + h2 * 1.3) + h2, 1.0)
+			var dir := Vector2(cos(ang), sin(ang))
+			var d0 := largo * (0.44 + 0.5 * fase)
+			var d1 := d0 + largo * (0.1 + 0.2 * fase)
+			puntos.append(c + dir * d0)
+			puntos.append(c + dir * d1)
+			# (dos de cada tres, blancas; la otra, lila: sobre la nieve o un cielo claro las blancas solas no se ven)
+			var tono := Color(1, 1, 1, 0.8) if i % 3 != 0 else Color(0.74, 0.6, 1.0, 0.7)
+			tono.a *= fuerza * sin(fase * PI)
+			colores.append(tono)
+		draw_multiline_colors(puntos, colores, 7.0)

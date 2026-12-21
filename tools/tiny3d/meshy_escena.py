@@ -39,7 +39,8 @@ COST = {"imagen": 9, "modelo": 30}
 # de a un lugar, a medida que se pide). Más 9: la imagen de la torre del Parque se repitió (vino con un paisaje de fondo).
 # Más 1.053: el Fondo del mar entero (27 cosas; Ezequiel, 21/12/2026: "El Mar quiero que sea el primero y el más
 # completo, después bosque y rollers y después show"); ese día quedaban 1.244.
-BUDGET = 3879  # (más 9: la imagen de la medusa se repitió: vino con corales y piedritas debajo, y en el juego flota)
+# Más 39: los rollers que se juntan en el camino (comun/rollers).
+BUDGET = 3918  # (más 9: la imagen de la medusa se repitió: vino con corales y piedritas debajo, y en el juego flota)
 IMG_MODEL = "nano-banana-pro"
 
 STYLE = ("Stylized 3D game asset for a cute children's mobile game about a fashion doll, in a sunny summer beach "
@@ -100,6 +101,15 @@ COSAS = {
         "corazon": {"alto": 0.8, "caras": 3000, "frente": True, "que": (
             "A big puffy heart, like an inflated glossy candy heart, in bubblegum pink with a lighter pink shine "
             "near the top left, and a thin, smooth, shiny white rim all around its edge.")},
+        # Los rollers que se encuentran en el camino (Ezequiel, 21/12/2026: "agreguemos rollers como un objeto que nos
+        # podemos encontrar en el juego de carrera"; "hay que hacer el modelo de rollers"; "diseñá vos"). Diseño mío:
+        # patín de cuatro ruedas, bota blanca que combina con todos los conjuntos, con la paleta de Tiny.
+        "rollers": {"alto": 0.75, "caras": 5000, "que": (
+            "One single classic quad roller skate, a toy for a doll: a chunky white high-top boot with a bubblegum "
+            "pink toe cap and a bubblegum pink heel, lilac laces tied in a small bow, a small pink heart on its side, "
+            "a lilac sole plate, four big chunky turquoise wheels with warm yellow hubs (two at the front, two at the "
+            "back) and a round pink toe stop at the front. Glossy and cute. Seen from its side, a little from the "
+            "front and from above, the toe pointing to the left. Only one skate, nothing else.")},
     },
     "playa": {
         "palmera_0": {"alto": 4.6, "caras": 9000, "que": (

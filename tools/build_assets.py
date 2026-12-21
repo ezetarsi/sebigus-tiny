@@ -1415,7 +1415,12 @@ def lossy_3d_textures(folder: Path, quality: float = 0.9) -> int:
     en el APK), y la exportación siguiente sale con eso. Pasó el 02/12/2026 con las 15 texturas de los conjuntos
     recién rehechos."""
     n = 0
-    for imp in folder.glob("*.jpg.import"):
+    # (también las .png que Godot saca de un .glb de los lugares de la Carrera, "<modelo>_Image_<n>.png": la de los
+    # rollers vino así de la malla rehecha por Meshy. En las otras carpetas hay .png que no son texturas de un modelo)
+    cuales = list(folder.glob("*.jpg.import"))
+    if "carrera" in folder.parts:
+        cuales += list(folder.glob("*_Image_*.png.import"))
+    for imp in cuales:
         text = imp.read_text(encoding="utf-8")
         new = re.sub(r"compress/mode=\d+", "compress/mode=1", text)
         new = re.sub(r"compress/lossy_quality=[\d.]+", f"compress/lossy_quality={quality}", new)
@@ -1461,6 +1466,10 @@ LUGARES_COSAS = {
     "comun": {
         "moneda": {"alto": 0.46, "centro": True, "espejo": True},
         "corazon": {"alto": 0.78, "centro": True, "espejo": True},
+        # los rollers (tools/tiny3d/rollers_modelo.py): el patín a su tamaño de verdad (25 cm de largo), apoyado en el
+        # piso y centrado en su base: así se lo ata al pie de Tiny; lo que se junta en el camino es el par, agrandado
+        # en el juego.
+        "rollers": {"alto": 0.2225},
     },
     "playa": {
         "palmera_0": {"alto": 4.8}, "palmera_1": {"alto": 3.3}, "sombrilla": {"alto": 2.5, "sin_copa": True},

@@ -180,6 +180,17 @@ def sfx() -> dict:
         low += 0.22 * (random.uniform(-1, 1) - low)
         slide.append((0.35 * down[i] + 0.65 * low) * math.sin(math.pi * i / n) ** 0.6)
     s["desliza"] = slide
+    # ...y los rollers: un soplido que sube (el envión) y cuatro campanitas que trepan rápido, con un colchón.
+    roll, low = [0.0] * int(0.95 * RATE), 0.0
+    n = int(0.5 * RATE)
+    up = sweep(240, 980, 0.5, 2.0)
+    for i in range(n):
+        low += 0.28 * (random.uniform(-1, 1) - low)
+        roll[i] += (0.4 * up[i] + 0.5 * low) * math.sin(math.pi * i / n) ** 0.8 * 0.7
+    for k, nt in enumerate([76, 81, 85, 93]):
+        add(roll, 0.16 + k * 0.07, bell(midi(nt), 0.42), 0.42)
+    add(roll, 0.2, pad([midi(nt) for nt in (69, 73, 76)], 0.6), 0.15)
+    s["rollers"] = roll
     return s
 
 

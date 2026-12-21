@@ -7,10 +7,11 @@ render_mode unshaded, cull_back;
 #include "res://scripts/carrera/tiny_carrera.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float viveza = 1.22;    // cuánto más vivos que la textura (los rollers van con 1: su diseño es pastel)
 
 void fragment() {
 	// (los pasteles del diseño, un poco más vivos: de lejos, con la luz clara del paseo, se lavaban)
-	vec3 c = mas_color(entra(texture(albedo_tex, UV).rgb), 1.22);
+	vec3 c = mas_color(entra(texture(albedo_tex, UV).rgb), viveza);
 	vec3 nv = normalize(NORMAL);
 	vec3 ojo = normalize(VIEW);
 	vec3 sol = normalize((VIEW_MATRIX * vec4(SOL, 0.0)).xyz);

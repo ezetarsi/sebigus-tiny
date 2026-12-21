@@ -17,6 +17,8 @@ const ATRAS := 10.0         ## lo que quedó tan atrás se saca
 const MONEDA_Y := 0.85      ## altura de las moneditas que van por el piso
 const MONEDA_PASO := 1.5    ## metros entre las moneditas de un mismo grupito
 const VIDA_Y := 1.0         ## altura del corazón de la vida
+const ROLLERS_Y := 0.95     ## altura de los rollers que se juntan (el medio del par)
+const ROLLERS_TAM := 2.3    ## cuánto más grandes que los que se pone Tiny (de lejos tienen que leerse)
 const COMUN := "res://assets/carrera/comun/"  ## los modelos de lo que se junta en todos los lugares (la monedita, el corazón)
 
 const ROSA := Color("f9a9d1")
@@ -82,6 +84,8 @@ var mat_moneda: ShaderMaterial        ## las moneditas: brillan (moneda.gdshader
 var mat_vida: ShaderMaterial          ## el corazón de la vida: brilla menos y late
 var mat_destello: ShaderMaterial      ## las estrellitas doradas que titilan alrededor de las moneditas
 var mat_destello_vida: ShaderMaterial ## las del corazón (rosadas) y su resplandor
+var mat_rollers: ShaderMaterial        ## los rollers que se juntan
+var mat_destello_rollers: ShaderMaterial
 var mat_sombra: ShaderMaterial
 var filas: Array[Dictionary] = []   ## las filas de obstáculos: {s, celdas: ["", "alto" o "bajo"] x 3, guia: carril libre}
 var total_monedas := 0
@@ -117,6 +121,9 @@ var _pisos: Array[MeshInstance3D] = []
 var _plan: Array[Dictionary] = []   ## las moneditas de toda la carrera, ordenadas por s: {x, y, s, t (0 común, 1 difícil, 2 tramposa)}
 var _vida := {}                     ## el corazón de la vida que viene (uno por carrera o por tramo): {s, x, junta, nodo}
 var _vidas_cola: Array[Dictionary] = []  ## los de los tramos que siguen (modo libre): pasan a _vida de a uno
+var _rollers := {}                  ## los rollers que vienen: {s, x, junta, nodo}
+var _rollers_cola: Array[Dictionary] = []  ## los de los tramos que siguen (modo libre)
+var _rollers_escena: PackedScene    ## el modelo, retenido: así Tiny lo encuentra ya cargado cuando se los pone
 var _meta_vieja: Node3D
 var _i_fila := 0
 var _i_moneda := 0
@@ -144,6 +151,12 @@ func _ready() -> void:
 	mat_destello = _material("res://scripts/carrera/destello.gdshader")
 	mat_destello_vida = _material("res://scripts/carrera/destello.gdshader")
 	mat_destello_vida.set_shader_parameter("color", Color("ffc4e2"))
+	mat_rollers = _material("res://scripts/carrera/moneda.gdshader")
+	mat_rollers.set_shader_parameter("metal", 0.28)
+	mat_rollers.set_shader_parameter("pulso", 0.45)
+	mat_rollers.set_shader_parameter("viveza", 0.78)  # (medido contra su diseño: la textura vino más saturada)
+	mat_destello_rollers = _material("res://scripts/carrera/destello.gdshader")
+	mat_destello_rollers.set_shader_parameter("color", Color("c6fbff"))
 	# Las chispas de cuando se junta algo: unas pocas fuentes que se van turnando.
 	for k in 6:
 		_chispas.append(_chispero("res://assets/ui/estrella.png", 12, 0.2, 3.2))
@@ -182,7 +195,7 @@ func set_niebla(c: Color, cerca := Vector2(36.0, 80.0)) -> void:
 
 ## Todos los materiales del mundo (a todos les llegan la curva del camino y la niebla).
 func _materiales() -> Array[ShaderMaterial]:
-	var out: Array[ShaderMaterial] = [mat, mat_moneda, mat_sombra, mat_vida, mat_destello, mat_destello_vida]
+	var out: Array[ShaderMaterial] = [mat, mat_moneda, mat_sombra, mat_vida, mat_destello, mat_destello_vida, mat_rollers, mat_destello_rollers]
 	for l: CarreraLugar in lugares.values():
 		out.append_array(l.mats)
 	return out
@@ -382,6 +395,10 @@ func preparar(nivel: Dictionary, semilla: int) -> void:
 		(_vida.nodo as Node).queue_free()
 	_vida = {}
 	_vidas_cola.clear()
+	if _rollers.has("nodo"):
+		(_rollers.nodo as Node).queue_free()
+	_rollers = {}
+	_rollers_cola.clear()
 	desde = 0.0
 	lugar = String(nivel.get("lugar", "parque"))
 	_asegurar(lugar)
@@ -461,10 +478,14 @@ func avanzar(dist: float, delta: float) -> void:
 		if _vida.has("nodo"):
 			(_vida.nodo as Node).queue_free()
 		_vida = _vidas_cola.pop_front()
+	if not _rollers_cola.is_empty() and (_rollers.is_empty() or bool(_rollers.junta) or float(_rollers.s) < dist - 6.0):
+		if _rollers.has("nodo"):
+			(_rollers.nodo as Node).queue_free()
+		_rollers = _rollers_cola.pop_front()
 	var curva := Vector2(0.00085 * sin(dist / 47.0) + 0.0004 * sin(dist / 19.0 + 1.3), 0.0011)
-	for m in [mat, mat_moneda, mat_sombra, mat_vida, mat_destello, mat_destello_vida]:
+	for m in [mat, mat_moneda, mat_sombra, mat_vida, mat_destello, mat_destello_vida, mat_rollers, mat_destello_rollers]:
 		m.set_shader_parameter("curva", curva)
-	for m in [mat_moneda, mat_vida, mat_destello, mat_destello_vida]:
+	for m in [mat_moneda, mat_vida, mat_destello, mat_destello_vida, mat_rollers, mat_destello_rollers]:
 		m.set_shader_parameter("corrido", dist)
 	for tramo in _tramos:  # (solo los lugares que se están viendo)
 		var l: CarreraLugar = lugares.get(tramo.lugar)
@@ -500,6 +521,18 @@ func avanzar(dist: float, delta: float) -> void:
 		v.position = Vector3(_vida.x, VIDA_Y, -float(_vida.s))
 		add_child(v)
 		_vida["nodo"] = v
+	if not _rollers.is_empty() and not _rollers.has("nodo") and float(_rollers.s) < hasta and _mallas.has("rollers"):
+		var r := MeshInstance3D.new()
+		r.mesh = _mallas["rollers"]
+		r.position = Vector3(_rollers.x, ROLLERS_Y, -float(_rollers.s))
+		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(r)
+		_rollers["nodo"] = r
+	if _rollers.has("nodo") and not _rollers.junta:  # giran despacio y suben y bajan
+		var r: Node3D = _rollers.nodo
+		r.rotation.y = _t * 2.4
+		r.rotation.z = 0.12 * sin(_t * 2.1)
+		r.position.y = ROLLERS_Y + 0.09 * sin(_t * 3.0)
 	if _vida.has("nodo") and not _vida.junta:  # el corazón late y se hamaca
 		var v: Node3D = _vida.nodo
 		v.rotation.y = sin(_t * 2.2) * 0.7
@@ -676,6 +709,31 @@ func _chispear(fuentes: Array[CPUParticles3D], en: Vector3) -> void:
 	p.position = en
 	p.restart()
 	p.emitting = true
+
+
+## ¿Tiny agarra los rollers?
+func juntar_rollers(dist: float, x: float) -> bool:
+	if _rollers.is_empty() or _rollers.junta or not _rollers.has("nodo"):
+		return false
+	if absf(float(_rollers.s) - dist) > 0.9 or absf(float(_rollers.x) - x) > 0.75:
+		return false
+	_rollers.junta = true
+	var nodo: Node3D = _rollers.nodo
+	_chispear(_chispas, nodo.position)
+	_chispear(_chispas, nodo.position + Vector3(0, 0.4, 0))
+	var tw := nodo.create_tween().set_parallel()
+	tw.tween_property(nodo, "position:y", nodo.position.y + 0.9, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(nodo, "scale", Vector3.ONE * 1.5, 0.16)
+	tw.tween_property(nodo, "scale", Vector3.ONE * 0.05, 0.14).set_delay(0.18)
+	tw.chain().tween_callback(nodo.hide)
+	return true
+
+
+## Dónde están los rollers que vienen (para el piloto de las pruebas), o {}.
+func rollers_proximos(dist: float, hasta: float) -> Dictionary:
+	if _rollers.has("nodo") and not _rollers.junta and float(_rollers.s) > dist + 0.3 and float(_rollers.s) < dist + hasta:
+		return {"s": _rollers.s, "x": _rollers.x}
+	return {}
 
 
 ## ¿Tiny agarra el corazón de la vida? (Hay uno por carrera.)
@@ -878,6 +936,27 @@ func _sembrar(nivel: Dictionary) -> void:
 			else:  # (modo libre: el de este tramo espera a que pase el anterior)
 				_vidas_cola.append({"s": sv, "x": xv, "junta": false})
 			break
+	# Los rollers: uno por carrera (en el modo libre, en la mitad de los tramos), en el primer tercio y en un lugar
+	# despejado, lejos del corazón. (Prueba, --rollers: a los 14 m, en el carril del medio.)
+	if _mallas.has("rollers") and (desde < 1.0 or _rng.randf() < 0.5):
+		for intento in 30:
+			var sr := desde + tramo_largo * _rng.randf_range(0.12, 0.3)
+			var cr := _rng.randi() % 3
+			if Game.args.has("rollers") and desde < 1.0:
+				sr = 14.0
+				cr = 1
+			var libre_r := true
+			for f in filas:
+				if absf(float(f.s) - sr) < 5.0 and (f.celdas as Array)[cr] != "":
+					libre_r = false
+			if libre_r:
+				var xr := float(cr - 1) * CARRIL
+				_plan.assign(_plan.filter(func(q: Dictionary) -> bool: return absf(float(q.s) - sr) > 2.2 or absf(float(q.x) - xr) > 0.6))
+				if _rollers.is_empty():
+					_rollers = {"s": sr, "x": xr, "junta": false}
+				else:
+					_rollers_cola.append({"s": sr, "x": xr, "junta": false})
+				break
 	_plan.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.s) < float(b.s))
 
 
@@ -1095,12 +1174,74 @@ func _armar_mallas() -> void:
 		luces.destello(Vector3(cos(a) * 0.52, sin(a) * 0.46 + 0.03, 0.1), 0.16 if k % 2 == 0 else 0.12, float(k) / 6.0)
 	luces.en_malla(vida, mat_destello_vida)
 	_mallas["vida"] = vida
+	var rollers := _rollers_malla()
+	if rollers != null:
+		var luces_r := Formas.new().destello(Vector3(0, 0.0, -0.1), 1.25, 0.0, true)
+		for k in 6:
+			var a := TAU * k / 6.0 + 0.2
+			luces_r.destello(Vector3(cos(a) * 0.62, sin(a) * 0.5, 0.1), 0.17 if k % 2 == 0 else 0.12, float(k) / 6.0)
+		luces_r.en_malla(rollers, mat_destello_rollers)
+		_mallas["rollers"] = rollers
 	_mallas["banderines"] = _banderines()
 	_mallas["meta"] = _meta()
 
 
 ## Suma a `m` la malla de un modelo de Meshy (un .glb con una malla y su textura de color), dibujada con ese
 ## material, que pasa a tomar el color de la textura. Devuelve si pudo.
+## Los rollers que se juntan: el par, uno al lado del otro y un poco abiertos, más grandes que los que se pone Tiny
+## (el mismo modelo: assets/carrera/comun/rollers.glb). null si el modelo no está.
+func _rollers_malla() -> ArrayMesh:
+	var ruta := COMUN + "rollers.glb"
+	if not ResourceLoader.exists(ruta):
+		return null
+	_rollers_escena = load(ruta) as PackedScene
+	var nodo := _rollers_escena.instantiate()
+	var piezas := nodo.find_children("*", "MeshInstance3D", true, false)
+	if piezas.is_empty():
+		nodo.free()
+		return null
+	var malla: Mesh = (piezas[0] as MeshInstance3D).mesh
+	var original := malla.surface_get_material(0) as BaseMaterial3D
+	var datos := malla.surface_get_arrays(0)
+	nodo.free()
+	var vs: PackedVector3Array = datos[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = datos[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = datos[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = datos[Mesh.ARRAY_INDEX]
+	var alto := 0.0
+	for v in vs:
+		alto = maxf(alto, v.y)
+	var v2 := PackedVector3Array()
+	var n2 := PackedVector3Array()
+	var uv2 := PackedVector2Array()
+	var i2 := PackedInt32Array()
+	for k in 2:
+		var lado := -1.0 if k == 0 else 1.0
+		var t := Transform3D(Basis(Vector3.UP, -0.5 * lado).scaled(Vector3.ONE * ROLLERS_TAM),
+			Vector3(0.19 * lado, -alto * ROLLERS_TAM * 0.5, 0.05 * lado))
+		var base := v2.size()
+		for v in vs:
+			v2.append(t * v)
+		for n in ns:
+			n2.append((t.basis * n).normalized())
+		uv2.append_array(uvs)
+		for i in idx:
+			i2.append(base + i)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v2
+	arr[Mesh.ARRAY_NORMAL] = n2
+	arr[Mesh.ARRAY_TEX_UV] = uv2
+	arr[Mesh.ARRAY_INDEX] = i2
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.surface_set_material(0, mat_rollers)
+	if original != null and original.albedo_texture != null:
+		mat_rollers.set_shader_parameter("albedo_tex", original.albedo_texture)
+		mat_rollers.set_shader_parameter("con_textura", 1.0)
+	return out
+
+
 func _modelo_en(m: ArrayMesh, ruta: String, material: ShaderMaterial) -> bool:
 	if not ResourceLoader.exists(ruta):
 		return false

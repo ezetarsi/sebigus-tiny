@@ -10,5 +10,11 @@
   "alto": 0.78,
   "fondo": 0.31,
   "triangulos": 3772
+ },
+ "rollers": {
+  "ancho": 0.14,
+  "alto": 0.22,
+  "fondo": 0.25,
+  "triangulos": 9000
  }
 }
