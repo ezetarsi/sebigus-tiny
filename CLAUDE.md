@@ -265,6 +265,23 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
   Sin decidir cuál queda (yo no puedo escuchar audio: la pronunciación y el voseo los juzga él).
 - **Música:** la canción "Nuestra revolución" (cantada) en el inicio y el menú y su instrumental mientras se juega
   (`assets/audio/musica/menu.mp3`, `juego.mp3`; `Sfx.music_for(pantalla)`, que llama `Game` al cambiar de pantalla).
+- **Sonidos de fondo de cada lugar de la Carrera (desde el 21/12/2026).** Pedido de Ezequiel: "Tiene que haber
+  sonidos característicos de fondo todo el tiempo, en el de la playa por ejemplo, gabiotas, sonido de olas y agua,
+  leve viento". `scripts/ambiente.gd` (`Ambiente`; lo crea `Sfx`: `Sfx.ambiente(lugar)`, "" lo apaga): de cada
+  lugar, en `assets/audio/ambiente/<lugar>/`, un `fondo.<wav|mp3|ogg>` que suena siempre (se repite solo, fundiendo
+  su final con su principio: el archivo no tiene que empalmar) y los `suelto_*.<ext>` que haya (una gaviota, un
+  trino), que suenan cada 5 a 13 s al azar, con el volumen y el tono apenas cambiados. Un lugar sin archivos queda
+  en silencio. Bus "Ambiente" (-9 dB), que manda a "Sonidos": lo regula y lo apaga el volumen de los sonidos. La
+  Carrera lo llama al entrar (el parque, detrás del cartel de niveles), en cada cambio de lugar (`_ambiente`: se
+  funden en 1,6 s) y al salir. En las capturas (`--shot`) no suena; sin ventana escribe `ambiente: playa · fondo sí
+  (21.0 s) · sueltos 0`. **Hoy solo hay un fondo, provisorio y sintetizado: el de la playa** (olas y viento:
+  `python tools/make_audio.py olas`); se lo mandé para escuchar. **De dónde sacar los definitivos:** el catálogo
+  de efectos del conector (Epidemic Sound) **no sirve**: su licencia es por sonido y por video ("One download
+  covers one track in one video"), no para un juego publicado. Sí se pueden generar con el modelo
+  `mirelo_text_to_audio` del generador de medios ("Text-to-audio sound effect generation... Game pipeline only"):
+  0,25 créditos por segundo (10 s = 2,5; 3 s = 0,75, cotizado ese día con `estimate_audio_cost`). Propuesta: por
+  lugar, un fondo de 20 s (5) y dos sueltos de 3 s (1,5): 6,5 por lugar, unos 46 para los siete. **Gasta
+  créditos: falta su OK.** Yo no puedo escucharlos: los juzga él.
 - **Efectos:** síntesis propia con `tools/make_audio.py` (15 efectos: los 10 de siempre y, para la Carrera, `moneda`,
   `salto`, `choque`, `vida` y `desliza`; con nombres, `make_audio.py moneda salto`, escribe solo esos: los demás tienen azar y no se
   tocan; también hace la cajita musical de 19 s que se
@@ -278,6 +295,7 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
 | `scripts/sfx.gd` | Autoload `Sfx`: efectos, voz y música |
 | `scripts/ranking.gd` | `Ranking`: competir con otros jugadores (las tablas de Google Play Games), solo para quien pasó la pantalla de edad como grande. **El servicio es un plugin de Android propio, `TinyPlayGames`** (desde la 0.17.1; `Ranking` le habla directo, `_play`: `iniciar`, `entrar`, `mandar`, `abrirTablas` y la señal `sesion`), pero `disponible()` da falso mientras `TABLAS` no tenga ningún id: el plugin está en el APK y no se inicia nunca, y en el juego no aparece nada de esto. En la PC, el simulacro de prueba (`--ranking=simulado`). `TABLAS` = el id de cada una de las 13 tablas (vacíos hasta crearlas en Play Console). Guarda en `user://ranking.cfg` solo si se contestó como grande o no. `Game` llama a `Ranking.arrancar()` al abrir: el servicio se inicia solo si ya se contestó como grande. `scripts/ui/edad.gd` (`Edad`: la pantalla de edad neutral; `PREGUNTA` = "anios", cuántos años tenés, o "mes_anio") y `scripts/ui/records_panel.gd` (`RecordsPanel`: "mis récords", el cartel que abre el trofeo del home; su botón del mundo solo aparece si `Ranking.ofrecer()`) |
 | `scripts/anuncios.gd` | `Anuncios` (desde el 21/12/2026): los anuncios que el jugador elige mirar. `disponible()`, `hay()` (hay uno listo ahora: solo entonces se ofrece el botón) y `ver(sobre, al_volver)`, que llama a `al_volver(gano)` cuando el anuncio se cierra (`gano` = se lo miró entero). **Hoy solo existe el simulacro de la PC** (`Anuncios.Simulado`: `--anuncios=simulado`, el anuncio dura 2,5 s y da el premio; `simulado,cierra` se cierra antes, sin premio; `simulado,nada` no hay anuncio): en el celular `disponible()` da falso y no aparece nada, hasta que exista el plugin de Android `TinyAnuncios` con el SDK de anuncios de Google (falta el OK de Ezequiel para bajarlo y su cuenta de AdMob). Sin `static var`. Primer uso: la Carrera, al quedarse sin vidas (`carrera.gd`: `fin_seguir`, el botón redondo rosa con el ícono `video` y un corazón; `_pedir_seguir`, `_seguir`; `VIDAS_AL_SEGUIR`, `SEGUIR_INMUNE`; `CarreraTiny.retomar()`); prueba: `--level=0 --autoplay=2 --anuncios=simulado --seguir` (`--seguir` toca el botón con un toque de verdad cuando aparece). Scratchpad `anuncios/t.sh <nombre> <espera> <opciones>` |
+| `scripts/ambiente.gd` | `Ambiente` (desde el 21/12/2026): los sonidos de fondo de cada lugar de la Carrera (ver Sonido). Un fondo que se repite con fundido y sonidos sueltos al azar, de `assets/audio/ambiente/<lugar>/`; `Sfx.ambiente(lugar)` |
 | `scripts/records.gd` | `Records`: los mejores tiempos del Memotest y del Rompecabezas por dificultad (`user://records.cfg`; las pruebas no lo escriben). `scripts/ui/marcador.gd` (`Marcador`) los muestra al terminar: el reloj con el tiempo y la coronita con el récord |
 | `scripts/splash.gd` | Pantalla de inicio: logo con brillo, destellos y barrita de carga mientras precarga el menú. Arranca igual que `assets/brand/boot_splash.png` (imagen de arranque de Godot, modo "cubrir"); si se mueve el logo, cambiar también `SPLASH_LOGO` en `build_assets.py` |
 | `scripts/ui/` | Estilos (`UI`: `ficha()` = ficha de gelatina como las miniaturas del home, `level_tile()` y `level_grid()` = las fichas de los niveles de a dos, `volver()` = el botón de volver de arriba a la izquierda, `pieza()` y `draw_pieza()` = los dibujitos de caramelo), fondo, `Overlay` (cartel: una ficha blanca), `IconButton` (botón redondo con el ícono blanco), `Festejo` (el final del Memotest: Tiny en 3D festejando, el marcador y los tres botones, sin cartel; el del Rompecabezas es `Final`, en `puzzle.gd`: la imagen armada grande con brillitos y después los botones), `Fx` (confeti), dibujos (`Doodles`: hoy solo los usan las herramientas del Maquillaje). `GridIcon` y las muñecas animadas (`DollShowcase`) quedaron sin usar |
@@ -1841,6 +1859,16 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         Lo que sigue, a decidir con él porque no alcanza:
         rollers (unos 100), Bosque y Show (1.014) y dejar el Mar para la renovación; las descripciones de Bosque,
         Show y Mar todavía no están escritas en `COSAS`.
+      - **El orden que fijó Ezequiel ese día** (a mi pregunta de si pedía rollers, Bosque y Show y dejaba el Mar
+        para enero): "El Mar quiero que sea el primero y el más completo, después bosque y rollers y después show".
+        **Mar pedido entero: 1.062** (243 las 27 imágenes, 9 la de la medusa repetida, que vino con corales y
+        piedritas debajo y en el juego flota, y 810 los 27 modelos). `COSAS["mar"]` y `MUNDOS["mar"]` (fondo gris
+        claro: hay piedra crema y nácar, que sobre blanco pierden el borde); modelo nuevo `pececito` (los
+        cardúmenes y el cardumen largo que cruza salen de copias suyas). Lámina: `docs/carrera_mar_disenos.jpg`.
+        `BUDGET`: 3.879. **Al terminar quedan 182 (149 del mes + 33 fijos):** alcanza para los rollers (unos 101),
+        no para el Bosque (507), que queda para la renovación del 21/01/2027 o para otra recarga; después, el Show.
+        **Falta llevar el Mar al juego** (medidas, recetas de las variantes y de los cardúmenes, lo que nada y lo
+        que se hamaca, y girar lo que vino mirando para otro lado).
       - **Sombras de la Carrera (hecho en la PC; sin compilar ni medir en el celular).** Qué era: en el celular Godot
         usa otros ajustes de sombra que en la PC (`directional_shadow/size.mobile` 2048 y
         `soft_shadow_filter_quality.mobile` 0, filtro duro; en la PC, 4096 y filtro suave): por eso en mis capturas

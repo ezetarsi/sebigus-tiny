@@ -5,6 +5,7 @@ extends Node
 ## - La música suena en loop y baja sola mientras habla la voz: la canción en el inicio y el menú, la
 ##   instrumental mientras se juega (music_for, la llama Game al cambiar de pantalla; se funden una en otra).
 ## - voice_level(): volumen de la voz ahora (0 a 1), para mover la boca de Tiny.
+## - ambiente(lugar): el sonido de fondo de ese lugar de la Carrera (scripts/ambiente.gd).
 ## - Volumen: set_level("musica" o "sonidos", 0 a 5); queda guardado. "Sonidos" son los efectos y la voz.
 
 const MUSIC_DB := -9.0
@@ -32,6 +33,7 @@ var _sounds := {}
 var _players: Array[AudioStreamPlayer] = []
 var _voice := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
+var _ambiente := Ambiente.new()  ## los sonidos de fondo de cada lugar de la Carrera
 var _track := ""
 var _queue: Array[String] = []
 var _vol: Tween       ## el que mueve el volumen de la música
@@ -47,6 +49,10 @@ func _ready() -> void:
 	_add_bus(SOUND_BUS, "Master")
 	_add_bus(VOICE_BUS, SOUND_BUS)
 	_add_bus(MUSIC_BUS, "Master")
+	# El fondo de cada lugar de la Carrera (ver Ambiente): por su bus, que manda a Sonidos y va más bajo.
+	_add_bus(Ambiente.BUS, SOUND_BUS)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(Ambiente.BUS), Ambiente.DB)
+	add_child(_ambiente)
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		p.bus = SOUND_BUS
@@ -140,6 +146,11 @@ func music_for(scene_id: String) -> void:
 			_music.play()
 		_fading = false
 		_duck(_voice.playing, 0.5))  # recién acá se decide adónde sube: según si en ese momento hay voz
+
+
+## El sonido de fondo de ese lugar de la Carrera ("" = ninguno): ver Ambiente.
+func ambiente(lugar: String) -> void:
+	_ambiente.poner(lugar)
 
 
 func play(sound: String) -> void:

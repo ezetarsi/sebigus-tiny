@@ -37,7 +37,9 @@ COST = {"imagen": 9, "modelo": 30}
 # 780 del Parque (20 cosas; Ezequiel, 21/12/2026: "ya recargué los créditos de Meshy, completemos todos los modelos
 # que falten"; ese día el saldo era de 2.033 y lo que falta entre Parque, Bosque, Show y Mar, 2.847: se sube el tope
 # de a un lugar, a medida que se pide). Más 9: la imagen de la torre del Parque se repitió (vino con un paisaje de fondo).
-BUDGET = 2817
+# Más 1.053: el Fondo del mar entero (27 cosas; Ezequiel, 21/12/2026: "El Mar quiero que sea el primero y el más
+# completo, después bosque y rollers y después show"); ese día quedaban 1.244.
+BUDGET = 3879  # (más 9: la imagen de la medusa se repitió: vino con corales y piedritas debajo, y en el juego flota)
 IMG_MODEL = "nano-banana-pro"
 
 STYLE = ("Stylized 3D game asset for a cute children's mobile game about a fashion doll, in a sunny summer beach "
@@ -59,6 +61,9 @@ MUNDOS = {
     "nieve": ("in a snowy Christmas village",
               "Christmas red, pine green, snow white, gold, bubblegum pink, turquoise, lilac",
               "Plain flat light blue-grey background"),
+    "mar": ("at the bottom of a magical pastel sea, underwater",
+            "turquoise, aqua blue, coral pink, bubblegum pink, lilac, warm yellow, cream white, golden sand, seafoam "
+            "green", "Plain flat light warm grey background"),
 }
 
 
@@ -301,7 +306,113 @@ COSAS = {
             "A small floating iceberg: a chunky block of light turquoise ice with rounded faceted sides and a flat "
             "top covered in thick white snow, with a tiny snowy pine tree and a little red gift box on top.")},
     },
-    # El Parque (el primer nivel). SIN PEDIR: el 15/12/2026 quedaban 33 créditos. Los doce primeros son los de la
+    # El Fondo del mar (21/12/2026; Ezequiel: "El Mar quiero que sea el primero y el más completo"). Los 27 de la lista
+    # que vio (docs/carrera_modelos_por_mapa.md). Los cardúmenes y el cardumen largo que cruza de costado salen de
+    # copias del pececito; las variantes de color (coral, pez, medusa, anémona, tubos, abanico), del mismo modelo con
+    # el matiz corrido. Lo que nada va de costado, mirando a la derecha (así entra a su lugar sin girarlo a ojo).
+    "mar": {
+        "cofre": {"alto": 1.2, "caras": 4000, "que": (
+            "A closed pirate treasure chest: a chunky wooden chest painted lilac with thick golden bands, a rounded "
+            "lid, and a big golden heart-shaped lock on the front, with two pink starfish and a few tiny shells "
+            "stuck on it. Nothing else.")},
+        "coral": {"alto": 0.9, "caras": 4000, "que": (
+            "A branching coral: a chubby little coral tree with thick rounded branches like fat fingers, in coral "
+            "pink with lighter pink rounded tips, growing from a small rounded sandy base. Nothing else.")},
+        "ancla": {"alto": 1.9, "caras": 4000, "que": (
+            "A big old ship anchor standing upright, stuck a little into a small mound of sand: thick and chunky, "
+            "in soft turquoise metal, with a golden ring on top and a piece of thick cream rope tied to the ring "
+            "and wrapped once around the anchor, and two pink starfish stuck on it.")},
+        "anfora": {"alto": 1.7, "caras": 4000, "que": (
+            "An ancient amphora, a tall clay vase with two handles, standing a little tilted in a small mound of "
+            "sand: chubby, in warm cream and peach clay with a turquoise wavy band painted around its belly, and a "
+            "small pink coral growing on its side.")},
+        "almeja": {"alto": 0.6, "caras": 3000, "que": (
+            "A giant clam shell, closed, lying on the sea floor: two thick ribbed wavy shells in lilac with a "
+            "bubblegum pink wavy edge. It is low and wide: much wider than tall. Nothing else.")},
+        "rodante": {"alto": 1.2, "caras": 4000, "ser": True, "que": (
+            "A cute puffer fish inflated like a ball: a chubby sphere in warm yellow with a cream belly, covered in "
+            "short, soft, rounded spikes, with big happy shiny eyes, a tiny smiling mouth with puffed cheeks, two "
+            "tiny fins on its sides and a small tail. Only one fish.")},
+        "pececito": {"alto": 0.4, "caras": 1200, "ser": True, "que": (
+            "One tiny cute tropical fish, seen exactly from its side, swimming to the right: chubby and rounded, "
+            "turquoise with one bubblegum pink stripe and a warm yellow tail, a big shiny eye and a little smile. "
+            "Only one fish, nothing else.")},
+        "pez": {"alto": 0.8, "caras": 2500, "ser": True, "que": (
+            "One big cute tropical angelfish, seen exactly from its side, swimming to the right: chubby and "
+            "rounded, with tall soft rounded fins, in bubblegum pink with lilac stripes and a warm yellow tail, a "
+            "big shiny eye with long eyelashes and a little smile. Only one fish, nothing else.")},
+        "mantarraya": {"alto": 0.4, "caras": 4000, "ser": True, "que": (
+            "A cute manta ray gliding, seen from above and a little from the front: wide rounded wings, lilac on "
+            "top with lighter round spots, two little rounded horns at the front, a long thick tail, and a tiny "
+            "happy face with big shiny eyes. Thick and chubby, not thin.")},
+        "tortuga": {"alto": 0.6, "caras": 4000, "ser": True, "que": (
+            "A cute sea turtle swimming, seen from above and a little from its side: a chubby turtle with a "
+            "rounded shell in mint green with pink heart-shaped plates, soft turquoise skin with lighter spots, "
+            "four big rounded flippers spread out, and a big head with big shiny eyes and a smile.")},
+        "ballena": {"alto": 2.3, "caras": 6000, "ser": True, "que": (
+            "A cute chubby whale, seen exactly from its side, swimming to the right: a big rounded body in soft sky "
+            "blue with a cream white ribbed belly, a small smiling mouth, a big shiny eye with eyelashes, pink "
+            "blush on its cheek, two small flippers and a big tail fin raised. Only one whale, nothing else.")},
+        "medusa": {"alto": 1.7, "caras": 3000, "ser": True, "que": (
+            "A cute jellyfish: a rounded dome like a puffy mushroom cap in glossy bubblegum pink with lighter round "
+            "spots and a frilly wavy edge, a tiny happy face with big shiny eyes on the dome, and six thick, "
+            "short, curly tentacles hanging below it, in pink and lilac. The jellyfish floats alone: nothing below "
+            "or around it, no ground, no corals, no rocks, no pebbles, no base.")},
+        "alga": {"alto": 2.4, "caras": 2500, "que": (
+            "A tall seaweed plant: three thick, wavy, ribbon-like leaves in seafoam green and turquoise rising from "
+            "a small rounded sandy base with two pebbles. Tall and narrow. Nothing else.")},
+        "roca": {"alto": 1.15, "caras": 3000, "que": (
+            "A group of three smooth rounded sea rocks of different sizes piled together, in soft lilac grey, with "
+            "patches of mint green moss, two small pink corals and a tiny yellow starfish on them.")},
+        "estrella": {"alto": 0.2, "caras": 1500, "ser": True, "que": (
+            "A chubby starfish lying flat, seen from above and a little from the side: five fat rounded arms, in "
+            "bubblegum pink with small lighter round dots and a tiny happy face in the middle. Nothing else.")},
+        "barco": {"alto": 4.4, "caras": 9000, "que": (
+            "A small sunken wooden toy ship resting tilted on the sea floor: a chubby rounded hull in warm brown "
+            "wood with a pink stripe, round portholes with golden rims, a hole in the hull, a broken mast with a "
+            "torn lilac sail, and corals, seaweed and starfish growing on it.")},
+        "anemona": {"alto": 1.0, "caras": 3000, "ser": True, "que": (
+            "A sea anemone: a short fat rounded base and, on top, a big tuft of many thick, soft, rounded tentacles "
+            "like fat fingers, in bubblegum pink with lilac tips. Nothing else.")},
+        "cerebro": {"alto": 0.9, "caras": 3000, "que": (
+            "A brain coral: a big rounded dome like half a ball, covered in a maze of thick, soft, wavy grooves, in "
+            "warm yellow with turquoise inside the grooves, on a small sandy base. Nothing else.")},
+        "tubos": {"alto": 1.0, "caras": 3000, "que": (
+            "A tube coral: a cluster of seven fat rounded tubes of different heights standing together like organ "
+            "pipes, open at the top, in lilac with turquoise rims, on a small rounded base. Nothing else.")},
+        "abanico": {"alto": 1.3, "caras": 2500, "que": (
+            "A sea fan coral, seen from the front: a wide, flat, rounded fan like a big leaf made of a thick lace "
+            "of chunky branches, in coral pink, standing upright on a short thick stem with a small rounded base. "
+            "Thick and chunky. Nothing else.")},
+        "caracola": {"alto": 0.6, "caras": 2500, "que": (
+            "A big spiral conch seashell lying on its side: chunky, with a pointed spiral tip and a wide rounded "
+            "opening, peach and cream outside with soft stripes and a glossy bubblegum pink inside. Nothing else.")},
+        "perla": {"alto": 1.0, "caras": 3000, "que": (
+            "A giant clam shell wide open, like an open treasure: the lower shell lies flat and the upper shell "
+            "stands open behind it, thick ribbed wavy shells in lilac with a soft pink inside, and resting inside, "
+            "on a little pink cushion, one big, round, shiny white pearl.")},
+        "columna": {"alto": 3.2, "caras": 3000, "que": (
+            "An ancient Greek-style stone column from sunken ruins, standing upright: a thick fluted shaft in cream "
+            "stone with a wide square base and a wide carved top, with seafoam green seaweed wrapped around it and "
+            "pink corals growing at its base. Tall. Nothing else.")},
+        "columna_rota": {"alto": 1.8, "caras": 4000, "que": (
+            "A broken ancient stone column from sunken ruins: the bottom half of a thick fluted cream stone column "
+            "still standing on its square base, and its broken top piece fallen beside it, with seaweed, a pink "
+            "coral and a starfish on them.")},
+        "burbujero": {"alto": 0.45, "caras": 2000, "que": (
+            "A small underwater vent on the sea floor: a low rounded mound like a tiny chubby volcano made of "
+            "smooth lilac and pink rock, with a round dark opening at the top and a few round pebbles around it. "
+            "Low and wide. No bubbles, nothing else.")},
+        "pulpo": {"alto": 1.1, "caras": 4000, "ser": True, "que": (
+            "A cute octopus sitting on the sea floor: a big round head in lilac with pink blush cheeks, big shiny "
+            "happy eyes and a little smile, and eight thick curly arms with round pink suckers spread around it.")},
+        "cofre_abierto": {"alto": 1.35, "caras": 5000, "que": (
+            "An open pirate treasure chest overflowing with treasure: a chunky wooden chest painted lilac with "
+            "thick golden bands and its rounded lid wide open, full to the top with a heap of shiny gold coins, "
+            "with a pearl necklace hanging over its edge, and a pink heart gem and a small golden crown on top of "
+            "the heap.")},
+    },
+    # El Parque (el primer nivel). Pedido entero el 21/12/2026 (antes, SIN PEDIR: el 15/12 quedaban 33 créditos). Los doce primeros son los de la
     # lista que vio Ezequiel (468); los ocho de abajo, las piezas nuevas que se le sumaron al parque ese día (312).
     # Las variantes de color (regalo, árbol, casita, globo) salen del mismo modelo, con el matiz corrido en el juego.
     "parque": {

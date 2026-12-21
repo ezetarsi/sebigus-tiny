@@ -190,6 +190,7 @@ func _ready() -> void:
 		start_level.call_deferred(clampi(int(Game.args["level"]), 0, LEVELS.size()))  # (el que sigue al último: libre)
 	else:
 		mundo.preparar(LEVELS[0], 1)
+		Sfx.ambiente("parque")  # (detrás del cartel de niveles se ve el parque)
 		level_panel.open.call_deferred()
 		_mostrar_carta.call_deferred()
 		if Game.args.has("elige"):
@@ -338,6 +339,7 @@ func _armar_fuera(conjunto: String, sombra: Material) -> void:
 
 
 func _exit_tree() -> void:
+	Sfx.ambiente("")  # (el sonido de fondo del lugar se va con la Carrera)
 	# (se sale con Tiny a medio cargar o a medio armar: se espera, con tope, a que el otro hilo termine,
 	# atendiéndole mientras tanto lo que le pida a la placa de video, y se la libera: todavía no colgaba de nada.
 	# En el juego no pasa: se entra con el corazón, con todo cargado, y hasta que el telón se abre no se puede
@@ -858,6 +860,7 @@ func _con_lugar(nivel: Dictionary) -> Dictionary:
 ## El cielo y la niebla del lugar: de un saque (al empezar) o de a poco (al pasar de un lugar a otro).
 func _ambiente(lugar: String, segundos: float) -> void:
 	var datos: Dictionary = CarreraMundo.LUGARES[lugar]
+	Sfx.ambiente(lugar)  # (el sonido de fondo del lugar: se funde con el del anterior)
 	# (pruebas, para medir en el celular: --sin=cielo, sin lo que se dibuja en el cielo; --sin=aire, sin lo que flota)
 	var sin := String(Game.args.get("sin", ""))
 	cielo.ir_a(datos.cielo, segundos, float(datos.get("nubes", 1.0)), bool(datos.get("estrellas", false)),

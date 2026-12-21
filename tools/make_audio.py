@@ -183,6 +183,40 @@ def sfx() -> dict:
     return s
 
 
+def olas(dur: float = 21.0) -> list:
+    """PROVISORIO (21/12/2026): el fondo de la playa de la Carrera, sintetizado: olas que llegan, rompen y se van, y
+    un viento leve. Es para probar el sistema de sonidos de fondo (scripts/ambiente.gd) hasta tener los definitivos.
+    Empalma sin corte: los dos trenes de olas (cada 7 s y cada 10,5 s) y el vaivén del viento entran justo en 21 s, y
+    los filtros arrancan ya "calentados" con el final."""
+    rnd = random.Random(21)
+    n = int(dur * RATE)
+    ruido = [rnd.uniform(-1.0, 1.0) for _ in range(n)]
+    out = [0.0] * n
+
+    def ola(k: int, periodo: float, fase: float) -> float:  # de 0 a 1: llega despacio, rompe y se va más despacio
+        u = ((k / RATE + fase) % periodo) / periodo
+        return (u / 0.32) ** 2.2 if u < 0.32 else (1.0 - (u - 0.32) / 0.68) ** 1.6
+
+    for periodo, fase, gan in ((7.0, 0.0, 1.0), (10.5, 3.1, 0.7)):
+        y = 0.0
+        for pasada in range(2):  # (la primera solo calienta el filtro con el último segundo: así empalma)
+            for k in range(n - RATE if pasada == 0 else 0, n):
+                e = ola(k, periodo, fase)
+                y += (0.03 + 0.42 * e * e) * (ruido[k] - y)  # el filtro se abre cuando rompe: de grave a "shhh"
+                if pasada == 1:
+                    out[k] += y * (0.12 + 0.88 * e) * gan
+    y = y2 = 0.0
+    for pasada in range(2):
+        for k in range(n - RATE if pasada == 0 else 0, n):
+            y += 0.1 * (ruido[(k * 11 + 1234) % n] - y)  # (el mismo ruido en otro orden: no se suma al de las olas)
+            y2 += 0.1 * (y - y2)
+            if pasada == 1:
+                t = k / RATE
+                g = 0.55 + 0.3 * math.sin(2 * math.pi * t / dur * 2 + 1.0) + 0.15 * math.sin(2 * math.pi * t / dur * 5)
+                out[k] += y2 * 1.6 * g
+    return out
+
+
 def main() -> None:
     only = sys.argv[1:]   # con nombres de efectos, escribe solo esos (los demás tienen azar: no se tocan)
     if not only:
@@ -190,6 +224,8 @@ def main() -> None:
     for name, buf in sfx().items():
         if not only or name in only:
             save(OUT / "sfx" / f"{name}.wav", buf)
+    if "olas" in only:  # (solo si se lo pide por su nombre: python tools/make_audio.py olas)
+        save(OUT / "ambiente" / "playa" / "fondo.wav", olas(), 0.7)
     print("musica y efectos en", OUT)
 
 
