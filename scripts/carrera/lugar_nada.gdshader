@@ -17,6 +17,8 @@ uniform float viveza = 1.0;
 uniform float matiz = 0.0;   // corre el matiz del modelo (en vueltas), como en lugar_cosa: sus variantes de color
 
 varying float propia;
+varying float aire;    // la oclusión horneada de los modelos (1 al aire, 0 en el fondo de un hueco)
+varying float arriba;  // cuánto mira hacia arriba la superficie, en el mundo
 
 // Gira el color alrededor del gris (corre el matiz sin cambiar cuán claro es).
 vec3 girar_matiz(vec3 c, float vueltas) {
@@ -27,6 +29,8 @@ vec3 girar_matiz(vec3 c, float vueltas) {
 
 void vertex() {
 	propia = 1.0 - step(0.75, COLOR.a);
+	aire = COLOR.r;
+	arriba = NORMAL.y;
 	vec3 o = NODE_POSITION_WORLD;
 	float s = corrido - o.z;  // metros desde la largada: no cambia mientras el mundo corre
 	float fase = s * 0.61 + o.y * 2.3;
@@ -71,5 +75,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += con_textura > 0.5 ? luz_modelo(NORMAL, LIGHT, VIEW, ATTENUATION) : luz_lugar(NORMAL, LIGHT, ATTENUATION);
+	DIFFUSE_LIGHT += con_textura > 0.5 ? luz_modelo(NORMAL, LIGHT, VIEW, ATTENUATION, arriba, aire, ALBEDO) : luz_lugar(NORMAL, LIGHT, ATTENUATION);
 }

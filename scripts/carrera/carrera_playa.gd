@@ -77,7 +77,7 @@ func _armar_cosas() -> void:
 		if not piezas.is_empty():
 			var malla: Mesh = (piezas[0] as MeshInstance3D).mesh
 			var original := malla.surface_get_material(0) as BaseMaterial3D
-			var m := _mat("res://scripts/carrera/lugar_cosa.gdshader", {"con_textura": 1.0, "viveza": VIVEZA_MODELO})
+			var m := _mat("res://scripts/carrera/lugar_cosa.gdshader", {"con_textura": 1.0, "viveza": viveza_modelo()})
 			if original != null:
 				m.set_shader_parameter("albedo_tex", original.albedo_texture)
 			malla.surface_set_material(0, m)

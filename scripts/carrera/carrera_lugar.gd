@@ -30,6 +30,7 @@ const DEFS := {
 	"parque": {
 		"lomas": Vector2(1.1, 1.1), "baja": 0.0,
 		"luz_sol": Vector3(1.1, 1.05, 0.98), "luz_sombra": Vector3(0.66, 0.63, 0.9),
+		"modelo": {"modelo_hueco": 0.8, "modelo_sombra": 1.15},  # (la luz de sus modelos, medida contra sus diseños)
 		"terreno": {"clara": Color("c6f3d3"), "oscura": Color("9fe4b7"), "mojada": Color("9fe4b7"), "motas": 0.75, "relieve": 0.4},
 		"fx": {"tono0": Color("fff6c9"), "tono1": Color("ff9ad6"), "tono2": Color("9af0ff"), "tono3": Color("d2b6ff")},
 		"nada": {"rango": 1.5, "paso": 0.5},  # (las mariposas van y vienen sobre las flores de los costados)
@@ -52,6 +53,7 @@ const DEFS := {
 	"playa": {
 		"lomas": Vector2(1.0, 0.0), "baja": 0.42,
 		"luz_sol": Vector3(1.1, 1.05, 0.97), "luz_sombra": Vector3(0.6, 0.6, 0.84),
+		"modelo": {"modelo_hueco": 0.8, "modelo_sombra": 1.15},  # (como el Parque: la misma luz de día)
 		"terreno": {"clara": Color(1.0, 0.9, 0.7), "oscura": Color(0.96, 0.79, 0.56), "mojada": Color(0.8, 0.62, 0.43)},
 		"liquido": {},
 		"camino": {"estilo": 0},
@@ -59,6 +61,8 @@ const DEFS := {
 	"nieve": {
 		"lomas": Vector2(1.25, 0.0), "baja": 0.36,
 		"luz_sol": Vector3(1.05, 1.02, 1.08), "luz_sombra": Vector3(0.55, 0.62, 1.0),
+		# (sus diseños, sobre fondo oscuro: más color, sombras menos hondas y los blancos sin quemar)
+		"viveza_modelo": 0.86, "modelo": {"modelo_hueco": 0.75, "modelo_sombra": 1.28, "modelo_sol": 0.95, "modelo_brillo": 0.6},
 		"terreno": {"clara": Color("ffffff"), "oscura": Color("dfe6fb"), "mojada": Color("c6d6f5"), "brillitos": 1.3, "relieve": 0.6},
 		"liquido": {"orilla": Color("f1f9ff"), "media": Color("bfdcf8"), "honda": Color("8cb8ee"), "olas": 0.0, "destella": 1.5},
 		"camino": {"estilo": 2, "clara": Color("f6faff"), "oscura": Color("d3def6"), "raya_color": Color("ef6a86")},
@@ -76,6 +80,8 @@ const DEFS := {
 	"dulces": {
 		"lomas": Vector2(1.3, 0.0), "baja": 0.4,
 		"luz_sol": Vector3(1.1, 1.04, 1.0), "luz_sombra": Vector3(0.72, 0.6, 0.86),
+		# (sus diseños son más claros y más brillosos, de golosina: sombras menos hondas y más brillo)
+		"modelo": {"modelo_hueco": 0.55, "modelo_sombra": 1.26, "modelo_brillo": 1.8},
 		"terreno": {"clara": Color("fff4e2"), "oscura": Color("ffd9ea"), "mojada": Color("f7a7cb"), "motas": 1.0, "brillitos": 0.9, "relieve": 0.45},
 		"fx": {"tono0": Color("fff3c9"), "tono1": Color("ff9ad6"), "tono2": Color("9af0ff"), "tono3": Color("d2b6ff")},
 		"liquido": {"orilla": Color("ffd0e4"), "media": Color("fa8fc0"), "honda": Color("ec5fa4"), "espuma_color": Color("fff6ea"), "destella": 0.7},
@@ -111,6 +117,7 @@ const DEFS := {
 	"mar": {
 		"lomas": Vector2(1.5, 1.4), "baja": 0.0,
 		"luz_sol": Vector3(0.9, 1.1, 1.12), "luz_sombra": Vector3(0.36, 0.6, 0.86),
+		"viveza_modelo": 0.87,  # (su luz verdosa apaga los colores cálidos: sus modelos, con más color)
 		"sombra_piso": Vector3(0.92, 0.92, 0.96),  # (más suave: bajo el agua la luz es pareja, y lo que nada por arriba tapaba la sombra de Tiny)
 		"terreno": {"clara": Color("f3e3b4"), "oscura": Color("d8c896"), "mojada": Color("c9b784"), "causticas": 1.0, "relieve": 0.8},
 		"camino": {"estilo": 5, "clara": Color("fff0c6"), "oscura": Color("ecd9a4"), "raya_color": Color("ffffff")},
@@ -160,13 +167,16 @@ const DEFS := {
 ## --lugares): assets/carrera/<lugar>/<cosa>.glb y cosas.json, que dice cuáles hay.
 const CARPETA := "res://assets/carrera/"
 ## Cuánta saturación llevan los modelos en el juego (1 = la de su textura). Eran 1,1 y 0,82: medido contra las
-## imágenes de diseño el 21/12/2026, salían mucho más fuertes (el rosa pastel, fucsia). Ver luz_modelo.
-const VIVEZA_MODELO := 0.8
+## imágenes de diseño el 21/12/2026, salían mucho más fuertes (el rosa pastel, fucsia). Ver luz_modelo. Un lugar puede
+## llevar la suya (`viveza_modelo` en DEFS: el Mar, más, porque su luz verdosa apaga los colores cálidos) y sus
+## valores de la luz de los modelos (`modelo` en DEFS: los uniformes `modelo_*` de lugar.gdshaderinc), medidos contra
+## sus diseños con el scratchpad `luz/tres.sh`.
+const VIVEZA_MODELO := 0.74
 ## Cuánto del decorado se pone en un lugar cuando va con modelos de Meshy (1 = todo lo que dice DEFS). El Parque se
 ## había armado muy cargado con piezas livianas; con modelos, en el celular de Ezequiel daba 20 ms por cuadro y con la
 ## mitad, 16,8 (medido el 21/12/2026): va al 60 %.
 const DENSIDAD_MODELOS := {"parque": 0.6}
-const VIVEZA_VARIANTE := 0.7  ## las variantes de color (con el matiz corrido), un poco menos todavía
+const VIVEZA_VARIANTE := 0.88  ## las variantes de color (con el matiz corrido), un poco menos todavía: por esto
 ## Con modelos, las piezas que no son "el modelo de ese nombre tal cual": copias de un modelo movidas, giradas, de
 ## otro tamaño o con el matiz corrido. Así un modelo sirve para sus variantes de color (el osito rojo, verde y
 ## amarillo), sus pilas (los regalos) y sus grupos (las gomitas), sin pedir más modelos.
@@ -339,10 +349,28 @@ func _mat(shader: String, valores: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("sombra_piso", datos.sombra_piso)
 	if String(Game.args.get("sombras", "")).ends_with("antes"):  # prueba: la sombra sobre el piso como hasta la 0.26.3
 		m.set_shader_parameter("sombra_piso", Vector3.ONE)
+	var de_modelos: Dictionary = datos.get("modelo", {})  # (la luz de los modelos de Meshy en este lugar)
+	for clave: String in de_modelos:
+		m.set_shader_parameter(clave, de_modelos[clave])
 	for clave: String in valores:
 		m.set_shader_parameter(clave, valores[clave])
+	for par in String(Game.args.get("luz", "")).split(",", false):  # prueba: --luz=modelo_hueco=0.7,viveza=0.8
+		var kv := par.split("=")
+		if kv.size() == 2 and kv[0] != "viveza":
+			m.set_shader_parameter(kv[0], float(kv[1]))
 	mats.append(m)
 	return m
+
+
+## Cuánta saturación lleva un modelo en este lugar (una variante de color, con el matiz corrido, un poco menos: el
+## osito verde salía fluorescente).
+func viveza_modelo(variante := false) -> float:
+	var v := float(datos.get("viveza_modelo", VIVEZA_MODELO))
+	for par in String(Game.args.get("luz", "")).split(",", false):
+		var kv := par.split("=")
+		if kv.size() == 2 and kv[0] == "viveza":
+			v = float(kv[1])
+	return v * VIVEZA_VARIANTE if variante else v
 
 
 static func _ruido(frecuencia: float, relieve: bool) -> NoiseTexture2D:
@@ -582,8 +610,7 @@ func _mat_modelo(textura: Texture2D, matiz: float, modo := "") -> ShaderMaterial
 	var nada := modo in ["nada", "flota", "deriva"]
 	var clave := "%d/%.3f/%s" % [textura.get_instance_id() if textura != null else 0, matiz, modo]
 	if not _mats_modelos.has(clave):
-		# (una variante de color, con el matiz corrido, va menos saturada: el osito verde salía fluorescente)
-		var valores := {"con_textura": 1.0, "viveza": VIVEZA_MODELO if matiz == 0.0 else VIVEZA_VARIANTE}
+		var valores := {"con_textura": 1.0, "viveza": viveza_modelo(matiz != 0.0)}
 		if nada:
 			valores.merge(datos.get("nada", {}))
 			valores["flota"] = {"nada": 0.0, "flota": 1.0, "deriva": 2.0}[modo]
@@ -617,6 +644,7 @@ func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo
 		var gn: PackedVector3Array = g[1]
 		var gu: PackedVector2Array = g[2]
 		var gi: PackedInt32Array = g[3]
+		var gc: PackedColorArray = g[6] if g.size() > 6 else PackedColorArray()
 		var desde := gv.size()
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -624,6 +652,12 @@ func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo
 			gv.append(xf * v[k])
 			gn.append(giro * n[k])
 		gu.append_array(a[Mesh.ARRAY_TEX_UV])
+		# (el color de los vértices del modelo: su oclusión horneada; si el modelo no la trae, todo al aire)
+		var colores: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+		if colores.size() != v.size():
+			colores.resize(v.size())
+			colores.fill(Color.WHITE)
+		gc.append_array(colores)
 		for k: int in a[Mesh.ARRAY_INDEX]:
 			gi.append(desde + k)
 		# Los niveles de detalle del modelo (los arma Godot al importarlo) pasan a la pieza: los mismos índices,
@@ -639,7 +673,7 @@ func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo
 				for k: int in par[1]:
 					lista.append(desde + k)
 				gl[par[0]] = lista
-		grupos[material] = [gv, gn, gu, gi, gl, de_quien]
+		grupos[material] = [gv, gn, gu, gi, gl, de_quien, gc]
 	var m := ArrayMesh.new()
 	for material: ShaderMaterial in grupos:
 		var g: Array = grupos[material]
@@ -649,6 +683,8 @@ func _armar_receta(receta: Array, mallas: Dictionary, texturas: Dictionary, modo
 		arrays[Mesh.ARRAY_NORMAL] = g[1]
 		arrays[Mesh.ARRAY_TEX_UV] = g[2]
 		arrays[Mesh.ARRAY_INDEX] = g[3]
+		if g.size() > 6:
+			arrays[Mesh.ARRAY_COLOR] = g[6]
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], g[4] if g.size() > 4 else {})
 		m.surface_set_material(m.get_surface_count() - 1, material)
 	return m

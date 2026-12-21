@@ -16,6 +16,8 @@ uniform float matiz = 0.0;   // corre el matiz del modelo (en vueltas: 0,33 llev
 uniform float mece = 0.0;
 
 varying float propia;
+varying float aire;    // la oclusión horneada de los modelos (1 al aire, 0 en el fondo de un hueco)
+varying float arriba;  // cuánto mira hacia arriba la superficie, en el mundo
 
 // Gira el color alrededor del gris (corre el matiz sin cambiar cuán claro es).
 vec3 girar_matiz(vec3 c, float vueltas) {
@@ -26,6 +28,8 @@ vec3 girar_matiz(vec3 c, float vueltas) {
 
 void vertex() {
 	propia = 1.0 - step(0.75, COLOR.a);
+	aire = COLOR.r;
+	arriba = NORMAL.y;
 	if (mece > 0.0) {
 		float alto = max(VERTEX.y - NODE_POSITION_WORLD.y, 0.0);
 		VERTEX.x += sin(TIME * 1.4 + NODE_POSITION_WORLD.x * 1.7 + alto * 1.3) * 0.1 * alto * mece;
@@ -52,5 +56,5 @@ void fragment() {
 
 void light() {
 	// (los modelos de Meshy, con su luz más suave: ver luz_modelo)
-	DIFFUSE_LIGHT += con_textura > 0.5 ? luz_modelo(NORMAL, LIGHT, VIEW, ATTENUATION) : luz_lugar(NORMAL, LIGHT, ATTENUATION);
+	DIFFUSE_LIGHT += con_textura > 0.5 ? luz_modelo(NORMAL, LIGHT, VIEW, ATTENUATION, arriba, aire, ALBEDO) : luz_lugar(NORMAL, LIGHT, ATTENUATION);
 }

@@ -1759,6 +1759,20 @@ def glb_listo(src: Path, cfg: dict) -> tuple[bytes, dict]:
             x, y, z = x / ex, y / ey, z / ez
             largo = math.sqrt(x * x + y * y + z * z) or 1.0
             struct.pack_into("<3f", binario, noff + npaso * i, x / largo, y / largo, z / largo)
+    # La oclusión horneada (tools/tiny3d/lugares_ao.py: un byte por vértice, al lado del modelo) pasa al color de los
+    # vértices: el juego la lee para oscurecer los huecos, que la textura de Meshy trae sin sombra. Una pieza armada
+    # en espejo cambia sus vértices: va sin ella.
+    oclusion = src.with_name("oclusion.bin")
+    if oclusion.exists() and not cfg.get("espejo"):
+        aire = oclusion.read_bytes()
+        if len(aire) == acc["count"]:
+            j["bufferViews"].append({"buffer": 0, "byteOffset": 0, "byteLength": 0, "target": 34962})
+            reemplazos[len(j["bufferViews"]) - 1] = b"".join(bytes((v, v, v, 255)) for v in aire)
+            j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5121, "normalized": True,
+                                   "count": len(aire), "type": "VEC4"})
+            prim["attributes"]["COLOR_0"] = len(j["accessors"]) - 1
+        else:
+            print(f"  ({src.parent.name}: oclusion.bin no es de este modelo: {len(aire)} valores, {acc['count']} vértices)")
     # el binario, rearmado tramo por tramo (la textura va tal cual vino, sin achicar ni volver a comprimir)
     salida = bytearray()
     for i, bv in enumerate(j["bufferViews"]):
