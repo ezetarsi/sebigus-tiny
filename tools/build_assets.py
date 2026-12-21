@@ -1500,13 +1500,18 @@ LUGARES_COSAS = {
         "cofre": {"alto": 1.21, "max_ancho": 1.42}, "coral": {"alto": 0.87},
         "ancla": {"alto": 1.92, "max_ancho": 1.42}, "anfora": {"alto": 1.69, "max_ancho": 1.42},
         "almeja": {"ancho": 1.09}, "rodante": {"ancho": 1.23},
-        "pececito": {"ancho": 0.42, "piso": -0.16}, "pez": {"ancho": 1.32, "piso": -0.4},
-        "mantarraya": {"ancho": 3.0, "piso": -0.2}, "tortuga": {"ancho": 1.83, "piso": -0.3},
-        "ballena": {"ancho": 7.0, "piso": -1.15}, "medusa": {"alto": 1.71, "piso": -1.29},
-        "alga": {"alto": 2.4}, "roca": {"ancho": 1.76}, "estrella": {"ancho": 0.68},
+        # (las criaturas vinieron todas mirando de frente: un cuarto de vuelta y miran hacia +x; "ancho" es su largo)
+        "pececito": {"ancho": 0.42, "piso": -0.16, "gira": 90}, "pez": {"ancho": 1.32, "piso": -0.55, "gira": 90},
+        "mantarraya": {"ancho": 2.2, "piso": -0.2, "gira": 90}, "tortuga": {"ancho": 1.9, "piso": -0.3, "gira": 90},
+        # (la ballena es regordeta: con el largo de la armada a mano, 8 m, medía 5 de alto)
+        "ballena": {"alto": 3.2, "piso": -1.6, "gira": 90}, "medusa": {"alto": 1.71, "piso": -1.29},
+        "alga": {"alto": 2.4}, "roca": {"ancho": 1.76},
+        "estrella": {"ancho": 0.68, "vuelca": -90},  # (vino parada, de frente: va acostada en la arena)
         "barco": {"alto": 4.47, "piso": -0.3}, "anemona": {"alto": 1.02}, "cerebro": {"ancho": 1.12},
-        "tubos": {"alto": 0.98}, "abanico": {"alto": 1.29}, "caracola": {"ancho": 1.11}, "perla": {"alto": 1.0},
-        "columna": {"alto": 3.22}, "columna_rota": {"alto": 1.81}, "burbujero": {"ancho": 0.84},
+        # (el coral de tubos, la caracola y la columna rota vinieron mostrando la espalda: media vuelta)
+        "tubos": {"alto": 0.98, "gira": 180}, "abanico": {"alto": 1.29}, "caracola": {"ancho": 1.11, "gira": 180},
+        "perla": {"alto": 1.0},
+        "columna": {"alto": 3.22}, "columna_rota": {"alto": 1.81, "gira": 180}, "burbujero": {"ancho": 0.84},
         "pulpo": {"ancho": 1.71}, "cofre_abierto": {"alto": 1.34},
     },
     # El Parque (21/12/2026): igual, con las medidas de sus piezas armadas a mano. Las variantes de color (regalo,
@@ -1653,6 +1658,13 @@ def glb_listo(src: Path, cfg: dict) -> tuple[bytes, dict]:
 
     acc, off, paso = lugar_de("POSITION")
     pts = [struct.unpack_from("<3f", binario, off + paso * k) for k in range(acc["count"])]
+    if cfg.get("vuelca"):  # (grados alrededor del eje x, antes de girar: lo que vino parado y va acostado, como la estrella de mar: -90 deja hacia arriba lo que miraba al frente)
+        co, si = math.cos(math.radians(cfg["vuelca"])), math.sin(math.radians(cfg["vuelca"]))
+        pts = [(p[0], p[1] * co - p[2] * si, p[1] * si + p[2] * co) for p in pts]
+        gacc, goff, gpaso = lugar_de("NORMAL")
+        for i in range(gacc["count"]):
+            x, y, z = struct.unpack_from("<3f", binario, goff + gpaso * i)
+            struct.pack_into("<3f", binario, goff + gpaso * i, x, y * co - z * si, y * si + z * co)
     if cfg.get("gira"):  # (grados alrededor del eje vertical: el modelo vino mirando para otro lado)
         co, si = math.cos(math.radians(cfg["gira"])), math.sin(math.radians(cfg["gira"]))
         pts = [(p[0] * co + p[2] * si, p[1], -p[0] * si + p[2] * co) for p in pts]

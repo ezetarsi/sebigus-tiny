@@ -1877,8 +1877,30 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         cardúmenes y el cardumen largo que cruza salen de copias suyas). Lámina: `docs/carrera_mar_disenos.jpg`.
         `BUDGET`: 3.879. **Al terminar quedan 182 (149 del mes + 33 fijos):** alcanza para los rollers (unos 101),
         no para el Bosque (507), que queda para la renovación del 21/01/2027 o para otra recarga; después, el Show.
-        **Falta llevar el Mar al juego** (medidas, recetas de las variantes y de los cardúmenes, lo que nada y lo
-        que se hamaca, y girar lo que vino mirando para otro lado).
+        **El Mar ya está en el juego con sus 27 modelos** (en la PC; sin compilar ni medir en el celular): 36 de
+        sus 37 piezas (queda armado a mano el rayo de luz). `LUGARES_COSAS["mar"]`; en `CarreraLugar`, `MODOS`
+        (reemplaza a las listas `NADAN` y `DERIVAN`: qué pieza nada, flota, va a la deriva o se mece) y
+        `RECETAS["mar"]` (variantes con el matiz corrido, `coral_alto` = el coral a 1,5, y los cardúmenes y el
+        cardumen largo que cruza, hechos con 8 y 14 copias del pececito); `lugar_nada.gdshader` ahora acepta
+        `matiz`. Lo que hubo que corregir al verlos: las criaturas vinieron todas mirando de frente (`"gira": 90`
+        para que naden de costado); la estrella vino parada (opción nueva de `build_assets`, `"vuelca"`: grados
+        alrededor del eje x, antes de girar); la ballena, regordeta, con el largo de la vieja medía 5 m de alto
+        (va a 3,2 de alto); el coral de tubos, la caracola y la columna rota mostraban la espalda (`"gira": 180`).
+        Láminas: `docs/carrera_mar_diseno_y_juego.jpg` (cada diseño al lado de su modelo en el juego) y
+        `docs/carrera_mar_antes_ahora.jpg`. Scratchpad `meshy/lamina_diseno.py <lugar> <título> <salida>
+        <pieza>[=<modelo>] ...`. **Pesa:** 1.338 mil triángulos a la vista y 760 mil en las sombras, y 906 MB de
+        texturas en la PC (255 de base: son 27 texturas de 2048 px). En el modo libre el Mar convive un rato con
+        el lugar de al lado: **hay que medir la memoria en el celular antes de darle una build.**
+      - **Para que los modelos se parezcan a sus diseños (ver Reglas), ese mismo día, en todos los lugares:**
+        (1) el material: `luz_modelo` en `lugar.gdshaderinc` (un degradé ancho de la sombra a la luz, apenas menos
+        luz y un brillo suave; la usan `lugar_cosa` y `lugar_nada` cuando hay textura) y la saturación de los
+        modelos en 0,8 (`VIVEZA_MODELO`; variantes 0,7; eran 1,1 y 0,82; la Playa tenía 1,12). Medido en el Parque
+        contra las imágenes de diseño (saturación y claridad promedio de lo que no es fondo): antes 0,32 a 0,52 y
+        0,86 a 0,96; ahora 0,26 a 0,39 y 0,82 a 0,91; el diseño, 0,22 a 0,36 y 0,80 a 0,91. (2) El decorado con
+        modelos ya no se gira al azar: el frente (lo que se ve en la imagen de diseño) mira hacia quien corre,
+        unos 22° hacia el camino y con 28° de azar para cada lado (`decorar`, solo donde `tiene_modelos()` y la
+        zona no fija el giro); girado al azar, la mitad se veía de atrás, que Meshy pinta más pobre. Miradas
+        después la Playa, Dulces y Nieve: bien.
       - **Sombras de la Carrera (hecho en la PC; sin compilar ni medir en el celular).** Qué era: en el celular Godot
         usa otros ajustes de sombra que en la PC (`directional_shadow/size.mobile` 2048 y
         `soft_shadow_filter_quality.mobile` 0, filtro duro; en la PC, 4096 y filtro suave): por eso en mis capturas

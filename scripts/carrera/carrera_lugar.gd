@@ -655,6 +655,11 @@ func decorar(mundo: CarreraMundo, s: float, rng: RandomNumberGenerator) -> void:
 			var nombre := id + "/" + String(c[0])
 			if cosas.has(nombre):
 				var giro := rng.randf() * 360.0 if c.size() < 5 else rng.randf_range(c[4][0], c[4][1])
+				# Con modelos de Meshy, el frente mira hacia quien corre (un poco hacia el camino, con algo de azar):
+				# el frente es lo que se ve en la imagen de diseño, y la espalda sale más pobre (21/12/2026: "Que los
+				# modelos sean lo MÁS parecido posible a tus diseños"). Girados al azar, la mitad se veía de atrás.
+				if c.size() < 5 and tiene_modelos():
+					giro = (22.0 if x < 0.0 else -22.0) + rng.randf_range(-28.0, 28.0)
 				var y := float(zona.y) if zona.has("y") else alto(x, sl)
 				var nodo := mundo.decorar(nombre, Vector3(x, y, -sl), giro, rng.randf_range(c[2], c[3]), Vector2.ZERO)
 				# Sin sombra: lo de lejos, de noche (no se ve y se paga igual) y lo que va por el aire (lo que nada por

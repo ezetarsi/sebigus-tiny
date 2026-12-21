@@ -1,0 +1,164 @@
+{
+ "cofre": {
+  "ancho": 1.35,
+  "alto": 1.21,
+  "fondo": 1.05,
+  "triangulos": 4000
+ },
+ "coral": {
+  "ancho": 0.86,
+  "alto": 0.87,
+  "fondo": 0.4,
+  "triangulos": 4000
+ },
+ "ancla": {
+  "ancho": 1.42,
+  "alto": 1.68,
+  "fondo": 1.06,
+  "triangulos": 4000
+ },
+ "anfora": {
+  "ancho": 1.42,
+  "alto": 1.22,
+  "fondo": 1.42,
+  "triangulos": 4000
+ },
+ "almeja": {
+  "ancho": 1.09,
+  "alto": 0.83,
+  "fondo": 1.34,
+  "triangulos": 3000
+ },
+ "rodante": {
+  "ancho": 1.23,
+  "alto": 1.03,
+  "fondo": 1.37,
+  "triangulos": 4000
+ },
+ "pececito": {
+  "ancho": 0.42,
+  "alto": 0.32,
+  "fondo": 0.31,
+  "triangulos": 1200
+ },
+ "pez": {
+  "ancho": 1.32,
+  "alto": 1.11,
+  "fondo": 0.81,
+  "triangulos": 2500
+ },
+ "mantarraya": {
+  "ancho": 2.2,
+  "alto": 1.07,
+  "fondo": 2.99,
+  "triangulos": 4000
+ },
+ "tortuga": {
+  "ancho": 1.9,
+  "alto": 0.99,
+  "fondo": 1.5,
+  "triangulos": 4000
+ },
+ "ballena": {
+  "ancho": 4.97,
+  "alto": 3.2,
+  "fondo": 3.97,
+  "triangulos": 6000
+ },
+ "medusa": {
+  "ancho": 1.54,
+  "alto": 1.71,
+  "fondo": 1.55,
+  "triangulos": 3000
+ },
+ "alga": {
+  "ancho": 1.14,
+  "alto": 2.4,
+  "fondo": 1.18,
+  "triangulos": 2500
+ },
+ "roca": {
+  "ancho": 1.76,
+  "alto": 1.09,
+  "fondo": 1.28,
+  "triangulos": 3000
+ },
+ "estrella": {
+  "ancho": 0.68,
+  "alto": 0.15,
+  "fondo": 0.62,
+  "triangulos": 1500
+ },
+ "barco": {
+  "ancho": 5.49,
+  "alto": 4.47,
+  "fondo": 3.09,
+  "triangulos": 9000
+ },
+ "anemona": {
+  "ancho": 1.14,
+  "alto": 1.02,
+  "fondo": 1.06,
+  "triangulos": 3000
+ },
+ "cerebro": {
+  "ancho": 1.12,
+  "alto": 0.95,
+  "fondo": 1.12,
+  "triangulos": 3000
+ },
+ "tubos": {
+  "ancho": 0.89,
+  "alto": 0.98,
+  "fondo": 0.69,
+  "triangulos": 3000
+ },
+ "abanico": {
+  "ancho": 1.21,
+  "alto": 1.29,
+  "fondo": 0.33,
+  "triangulos": 2500
+ },
+ "caracola": {
+  "ancho": 1.11,
+  "alto": 0.76,
+  "fondo": 0.59,
+  "triangulos": 2500
+ },
+ "perla": {
+  "ancho": 0.98,
+  "alto": 1.0,
+  "fondo": 1.08,
+  "triangulos": 3000
+ },
+ "columna": {
+  "ancho": 1.57,
+  "alto": 3.22,
+  "fondo": 1.48,
+  "triangulos": 3000
+ },
+ "columna_rota": {
+  "ancho": 2.32,
+  "alto": 1.81,
+  "fondo": 1.73,
+  "triangulos": 4000
+ },
+ "burbujero": {
+  "ancho": 0.84,
+  "alto": 0.4,
+  "fondo": 0.79,
+  "triangulos": 2000
+ },
+ "pulpo": {
+  "ancho": 1.71,
+  "alto": 0.98,
+  "fondo": 1.68,
+  "triangulos": 4000
+ },
+ "cofre_abierto": {
+  "ancho": 1.29,
+  "alto": 1.34,
+  "fondo": 1.11,
+  "triangulos": 5000
+ }
+}
