@@ -383,6 +383,16 @@ def iconos():
         t.disco(x, y, 0.15)
     t.rect(-0.86, 0.56, 0.86, 0.86, 0.1)
     out["corona"] = t.listo(1.2)
+    for nombre in ("campana", "campana_off"):   # el aviso de cada día (22/12/2026), prendido y apagado
+        t = Trazo()
+        t.disco(0.0, -0.84, 0.13)
+        t.d.ellipse([*t.p(-0.52, -0.8), *t.p(0.52, 0.24)], fill=255)
+        t.poly([(-0.52, -0.3), (0.52, -0.3), (0.8, 0.44), (-0.8, 0.44)])
+        t.rect(-0.9, 0.36, 0.9, 0.58, 0.1)
+        t.disco(0.0, 0.76, 0.17)
+        if nombre.endswith("_off"):
+            _tachar(t)
+        out[nombre] = t.listo(1.2)
     out.update(iconos_maquillaje())
     for nombre, im in out.items():
         guardar(im, f"icono_{nombre}.png")

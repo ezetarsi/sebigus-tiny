@@ -9,7 +9,7 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 - **Motor:** Godot 4.7 (GDScript), renderer Mobile con respaldo OpenGL ES 3 para celulares viejos.
 - **Pantalla:** vertical, diseñada en 1080×1920 y adaptada a pantallas más altas (20:9).
 - **Plataforma:** Android primero (arm64 y armv7, paquete `ar.com.sebigus.tiny`). iOS viene después.
-- **Versión:** 0.29.0, de prueba. Todavía no está publicada en Google Play.
+- **Versión:** 0.29.1, de prueba. Todavía no está publicada en Google Play.
 
 ## Los juegos
 
@@ -153,7 +153,7 @@ ni castigos: si se falta un día, la racha sigue; si se corta, empieza otra y no
 ## Pensado para chicos
 
 - Botones grandes y casi nada de texto: lo que hay que hacer se entiende por los dibujos y por la voz.
-- Gratis y sin datos personales. Está decidida una compra única, optativa, que destraba el contenido premium (en el juego ya está la base, con una tienda de prueba que no cobra; la tienda de verdad todavía no). Los únicos anuncios son los que el jugador elige mirar (en la Carrera, al quedarse sin vidas, un botón para mirar uno y seguir): nada aparece solo. Todos los pedidos de anuncios van con trato de chicos y contenido para todo público. El único permiso es el acceso a internet que usa la biblioteca de anuncios; se puede jugar sin conexión.
+- Gratis y sin datos personales. Está decidida una compra única, optativa, que destraba el contenido premium (en el juego ya está la base, con una tienda de prueba que no cobra; la tienda de verdad todavía no). Los únicos anuncios son los que el jugador elige mirar (en la Carrera, al quedarse sin vidas, un botón para mirar uno y seguir): nada aparece solo. Todos los pedidos de anuncios van con trato de chicos y contenido para todo público. Los permisos son el acceso a internet que usa la biblioteca de anuncios y, para el aviso diario optativo (apagado de entrada: lo prende una persona grande desde los ajustes, y es un aviso local, sin servidor ni datos), el de mostrar notificaciones; se puede jugar sin conexión.
 - Sin castigos y sin reloj a la vista mientras se juega.
 - La música arranca apagada y se prende desde los ajustes.
 - Los récords quedan guardados en el celular y se ven tocando el trofeo del inicio.

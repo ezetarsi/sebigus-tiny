@@ -124,3 +124,14 @@ la primera versión que traiga la tienda de verdad hay que cambiar, antes de sub
 | Quienes ya juegan | No aplica (sin publicar) | Si el juego ya estuviera publicado: Google pide avisarles que se empieza a usar compras |
 
 La compra siempre pasa antes por una pantalla para grandes, y el cartel muestra el precio que da la tienda.
+
+### Lo que cambia con el aviso de cada día
+
+Desde la 0.29.1 el juego puede mostrar un aviso por día ("¡Tu sobre de figuritas de hoy te espera!"), apagado de
+entrada: lo prende una persona grande desde los ajustes. Es un aviso local (una alarma del celular): no hay servidor
+y no sale ningún dato, así que la política de privacidad y la seguridad de los datos no cambian. Sí cambia:
+
+| Qué | Antes | Con el aviso |
+|---|---|---|
+| Permisos | Los de la biblioteca de anuncios | Se suman mostrar notificaciones (Android lo pregunta al prenderlos) y enterarse de que el celular se reinició (para volver a poner la alarma) |
+| Descripción completa | No los nombra | Conviene decir que hay un aviso diario optativo, apagado de entrada |

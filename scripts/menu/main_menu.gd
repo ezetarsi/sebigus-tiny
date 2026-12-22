@@ -243,6 +243,7 @@ func _regalo_button() -> void:
 	if Recompensas.todas().is_empty():
 		return
 	Recompensas.entrar()  # (si es otro día, acá se anota y aparece el sobre)
+	Avisos.al_entrar()    # (hoy ya se abrió el juego: el aviso de hoy no hace falta)
 	_regalo = Regalo.new()
 	add_child(_regalo)
 	_regalo.poner(Recompensas.sobres())
@@ -256,6 +257,7 @@ func _regalo_button() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and _regalo != null:
 		Recompensas.entrar()
+		Avisos.al_entrar()
 		_regalo.poner(Recompensas.sobres())
 
 
@@ -317,10 +319,50 @@ func _settings_panel() -> Overlay:
 		row.add_child(mute)
 		row.add_child(bars)
 		o.box.add_child(row)
+	if Avisos.disponible():
+		o.box.add_child(_fila_avisos(o))
 	o.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
 			o.close())
 	return o
+
+
+## El aviso de cada día (ver Avisos): la campana lo prende o lo apaga. Prenderlo pasa antes por la pantalla para
+## grandes y después Android pide su permiso; apagarlo es directo. El texto es para la persona grande.
+func _fila_avisos(panel: Overlay) -> HBoxContainer:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 30)
+	var campana := IconButton.make("campana" if Avisos.prendidos() else "campana_off", UI.TURQ, 160)
+	fila.add_child(campana)
+	var sobre := TextureRect.new()
+	sobre.texture = UI.pieza("sobre")
+	sobre.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sobre.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sobre.custom_minimum_size = Vector2(110, 110)
+	sobre.mouse_filter = MOUSE_FILTER_IGNORE
+	fila.add_child(sobre)
+	var texto := UI.label("Aviso de cada día", 44, UI.TEXT, 0)
+	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	fila.add_child(texto)
+	var grandes := ParaGrandes.new()
+	grandes.add_to_group("cierra_con_atras")
+	panel.add_child(grandes)
+	var poner := func(si: bool) -> void:
+		campana.icon_id = "campana" if si else "campana_off"
+		campana.queue_redraw()
+	grandes.paso.connect(func(bien: bool) -> void:
+		if bien:
+			Avisos.prender(poner))
+	campana.pressed.connect(func() -> void:
+		Sfx.play("tap")
+		if Avisos.prendidos():
+			Avisos.apagar()
+			poner.call(false)
+		else:
+			grandes.open())
+	if "prende" in String(Game.args.get("avisos", "")):  # prueba: toca la campana (con --grandes=ok, la prende)
+		get_tree().create_timer(1.6).timeout.connect(func() -> void: campana.pressed.emit())
+	return fila
 
 
 func _twinkle(at: Vector2, px: float, keep := true) -> Twinkle:
