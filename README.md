@@ -9,7 +9,7 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 - **Motor:** Godot 4.7 (GDScript), renderer Mobile con respaldo OpenGL ES 3 para celulares viejos.
 - **Pantalla:** vertical, diseñada en 1080×1920 y adaptada a pantallas más altas (20:9).
 - **Plataforma:** Android primero (arm64 y armv7, paquete `ar.com.sebigus.tiny`). iOS viene después.
-- **Versión:** 0.28.8, de prueba. Todavía no está publicada en Google Play.
+- **Versión:** 0.29.0, de prueba. Todavía no está publicada en Google Play.
 
 ## Los juegos
 
@@ -139,6 +139,16 @@ Cuatro minijuegos para celular con **Tiny**, la línea de muñecas de Sebigus, p
 </table>
 
 Cada nivel tiene su lugar (Fácil el parque, Medio la playa, Difícil los dulces, Experta la nieve) y el modo libre pasa por los siete. Cada uno tiene su camino, su terreno, su cielo, un sol con sombras de verdad y algo flotando en el aire: pétalos, burbujas, esporas, papelitos.
+
+## El álbum de figuritas
+
+Cada día que se abre el juego hay un sobre de figuritas esperando al lado de Tiny, y la carrera del día (la ficha
+"Hoy" de la Carrera: el mismo recorrido para todos ese día, cada día en un lugar distinto) da otro. Las figuritas
+nunca vienen repetidas y van llenando un álbum de siete páginas: los looks de Tiny, sus cosas favoritas y los
+objetos de cada lugar de la Carrera. Jugar varios días seguidos suma sobres dorados, más grandes. No hay monedas
+ni castigos: si se falta un día, la racha sigue; si se corta, empieza otra y no se pierde nada de lo ganado.
+
+![El álbum de figuritas: el sobre del día, cómo se abre y las páginas](docs/album_recompensas.jpg)
 
 ## Pensado para chicos
 

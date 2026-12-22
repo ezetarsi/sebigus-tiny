@@ -136,6 +136,15 @@ var fin_vueltas: Control   ## modo libre: en vez de las estrellas, la bandera co
 var fin_vueltas_n: Label
 var vueltas_ui: Contador   ## modo libre: la bandera con los puestos pasados, debajo de las moneditas
 var ficha_libre: Button
+## La carrera del día (ver Recompensas): la ficha "Hoy" del cartel de niveles. El recorrido es el mismo para todos
+## ese día (la semilla sale de la fecha), en el lugar que toca ese día, con las medidas del nivel DEL_DIA_NIVEL.
+## Terminarla (se llegue o no) da un sobre de figuritas, una vez por día. No deja récords ni va a las tablas.
+const DEL_DIA_NIVEL := 1
+var ficha_dia: Button
+var del_dia := false          ## se está corriendo la carrera del día
+var _pide_del_dia := false
+var _sobre_ganado := false    ## en esta carrera se ganó el sobre del día
+var fin_sobre: TextureRect    ## el sobre ganado, en el cartel del final
 
 var _t := 0.0          ## segundos en el estado actual
 var _freno := 1.0      ## después de un choque corre más despacio un momento
@@ -213,6 +222,8 @@ func _ready() -> void:
 		_sacar_piezas()
 	elif Game.args.has("mini"):
 		_sacar_mini()
+	elif String(Game.args.get("level", "")) == "hoy":  # prueba: la carrera del día
+		start_del_dia.call_deferred()
 	elif Game.args.has("level"):
 		start_level.call_deferred(clampi(int(Game.args["level"]), 0, LEVELS.size()))  # (el que sigue al último: libre)
 	else:
@@ -617,21 +628,53 @@ func _build_level_panel(conjunto: String) -> void:
 		grid.add_child(b)
 	level_panel.box.add_child(grid)
 	# El modo libre: una ficha a todo el ancho, con el infinito. Arriba, la coronita con su mejor puntaje.
-	ficha_libre = Button.new()
-	ficha_libre.custom_minimum_size = Vector2(ANCHO_NIVELES, 176)
-	UI.style_button(ficha_libre, UI.YELLOW, 0.0, 60)
-	ficha_libre.text = "       Libre"
+	# Al lado, si están las figuritas del álbum, la carrera del día ("Hoy"), que da un sobre.
+	var con_dia := not Recompensas.todas().is_empty()
+	var ancho_modo := (ANCHO_NIVELES - 30.0) / 2.0 if con_dia else ANCHO_NIVELES
+	ficha_libre = _ficha_modo("Libre", UI.YELLOW, "infinito", ancho_modo)
 	ficha_libre.pressed.connect(start_level.bind(LEVELS.size()))
-	var inf := TextureRect.new()
-	inf.texture = UI.pieza("infinito")
-	inf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	inf.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	inf.mouse_filter = MOUSE_FILTER_IGNORE
-	inf.position = Vector2(ANCHO_NIVELES / 2.0 - 236.0, 12)
-	inf.size = Vector2(150, 150)
-	ficha_libre.add_child(inf)
-	level_panel.box.add_child(ficha_libre)
+	if con_dia:
+		var modos := HBoxContainer.new()
+		modos.add_theme_constant_override("separation", 30)
+		modos.add_child(ficha_libre)
+		ficha_dia = _ficha_modo("Hoy", UI.GREEN, "sobre", ancho_modo)
+		ficha_dia.pressed.connect(start_del_dia)
+		modos.add_child(ficha_dia)
+		level_panel.box.add_child(modos)
+		if Game.recuerdos.get("carrera_del_dia", false):  # (se vino desde el álbum a correrla: la ficha late)
+			Game.recuerdos.erase("carrera_del_dia")
+			var tw := ficha_dia.create_tween().set_loops(5)
+			tw.tween_property(ficha_dia, "scale", Vector2(1.07, 1.07), 0.32).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(ficha_dia, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_SINE)
+	else:
+		level_panel.box.add_child(ficha_libre)
 	_refrescar_niveles()
+
+
+## Una ficha de modo (Libre, Hoy): el dibujo a la izquierda y el nombre.
+func _ficha_modo(texto: String, color: Color, pieza: String, ancho: float) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(ancho, 176)
+	UI.style_button(b, color, 0.0, 60)
+	b.text = "       " + texto  # (el lugar del dibujo)
+	var dib := TextureRect.new()
+	dib.name = "Dibujo"
+	dib.texture = UI.pieza(pieza)
+	dib.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dib.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dib.mouse_filter = MOUSE_FILTER_IGNORE
+	dib.position = Vector2(ancho / 2.0 - (236.0 if ancho > 500.0 else 176.0), 12)
+	dib.size = Vector2(150, 150)
+	b.add_child(dib)
+	return b
+
+
+## La carrera del día (la ficha "Hoy").
+func start_del_dia() -> void:
+	if _cargando_nivel:
+		return
+	_pide_del_dia = true
+	start_level(DEL_DIA_NIVEL)
 
 
 ## Corre la fila de tarjetas hasta que se vea la del conjunto elegido. Se llama con el cartel ya abierto y espera a
@@ -672,6 +715,10 @@ func _refrescar_niveles() -> void:
 		_mini[i].cuantas = int(_record(i).estrellas)
 	var mejor := int(_records.get_value("records", "puntos_libre", 0))
 	UI.insignia(ficha_libre, "corona", str(mejor) if mejor > 0 else "")
+	if ficha_dia != null:  # la de hoy: lo que da (un sobre) o, ya corrida, el sol del día cumplido
+		var hecha := Recompensas.carrera_hecha()
+		(ficha_dia.get_node("Dibujo") as TextureRect).texture = UI.pieza("sol" if hecha else "sobre")
+		UI.insignia(ficha_dia, "sobre", "" if hecha else "+1")
 
 
 func _record(nivel: int) -> Dictionary:
@@ -763,6 +810,13 @@ func _build_fin_panel() -> void:
 	fila2.add_child(fin_corona)
 	fin_record = UI.label("0", 64, UI.TEXT, 14, Color.WHITE)
 	fila2.add_child(fin_record)
+	fin_sobre = TextureRect.new()  # la carrera del día: el sobre que se ganó
+	fin_sobre.texture = UI.pieza("sobre")
+	fin_sobre.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fin_sobre.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fin_sobre.custom_minimum_size = Vector2(124, 124)
+	fin_sobre.visible = false
+	fila2.add_child(fin_sobre)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 40)
@@ -783,7 +837,11 @@ func _build_fin_panel() -> void:
 	premio.name = "Premio"
 	fin_seguir.add_child(premio)
 	var again := IconButton.make("replay", UI.TURQ, 190)
-	again.pressed.connect(func() -> void: start_level(LEVELS.size() if libre else level))
+	again.pressed.connect(func() -> void:
+		if del_dia:
+			start_del_dia()
+		else:
+			start_level(LEVELS.size() if libre else level))
 	row.add_child(again)
 	fin_sigue = IconButton.make("next", UI.PINK, 190)
 	fin_sigue.pressed.connect(func() -> void: start_level(mini(level + 1, LEVELS.size() - 1)))
@@ -800,8 +858,14 @@ func start_level(i: int) -> void:
 	tiny.alistar_rollers()
 	libre = i >= LEVELS.size()
 	level = mini(i, LEVELS.size() - 1)
+	del_dia = _pide_del_dia and not libre
+	_pide_del_dia = false
+	_sobre_ganado = false
 	vuelta = 0
 	_nivel = _nivel_libre(0) if libre else _con_lugar(LEVELS[level])
+	if del_dia and not CarreraMundo.LUGARES.has(String(Game.args.get("lugar", ""))):
+		_nivel = _nivel.duplicate(true)
+		_nivel["lugar"] = Recompensas.lugar_del_dia()
 	if libre:
 		# En el modo libre se pasa por todos los lugares, pero de a uno (uno cada 168 m): acá se pide solo el
 		# segundo (hace falta a los 68 m; más abajo, con los modelos) y los demás los sigue armando el otro hilo
@@ -826,7 +890,8 @@ func start_level(i: int) -> void:
 	level_panel.close()
 	fin_panel.visible = false
 	# (en las pruebas la carrera es siempre la misma: las capturas se pueden comparar)
-	mundo.preparar(_nivel, 20261123 + i if Game.args.has("shot") else randi())
+	var semilla := 20261123 + i if Game.args.has("shot") else randi()
+	mundo.preparar(_nivel, Recompensas.semilla_del_dia() if del_dia else semilla)
 	_ambiente(String(_nivel.lugar), 0.0)
 	_puesto = mundo.largo
 	_vuelta_desde = 0.0
@@ -1279,9 +1344,17 @@ func _mostrar_fin() -> void:
 	var antes := _record(level)
 	if libre:  # el récord del modo libre: los puntos (y, aparte, hasta qué puesto se llegó)
 		antes = {"puntos": int(_records.get_value("records", "puntos_libre", 0)), "estrellas": 0}
-	var supera: bool = puntos > int(antes.puntos)
-	Ranking.enviar("carrera", "libre" if libre else str(level), puntos)
-	if libre:
+	if del_dia:  # la carrera del día no deja récords ni va a las tablas: da su sobre, se llegue o no
+		antes = {"puntos": 0, "estrellas": 0}
+		if Recompensas.anotar_carrera():
+			_sobre_ganado = true
+		_refrescar_niveles()
+	var supera: bool = puntos > int(antes.puntos) and not del_dia
+	if not del_dia:
+		Ranking.enviar("carrera", "libre" if libre else str(level), puntos)
+	if del_dia:
+		pass
+	elif libre:
 		if supera or vuelta > int(_records.get_value("records", "vueltas_libre", 0)):
 			_records.set_value("records", "puntos_libre", maxi(puntos, int(antes.puntos)))
 			_records.set_value("records", "vueltas_libre", maxi(vuelta, int(_records.get_value("records", "vueltas_libre", 0))))
@@ -1299,7 +1372,10 @@ func _mostrar_fin() -> void:
 	fin_puntos.text = str(puntos)
 	fin_record.text = str(maxi(puntos, int(antes.puntos)))
 	fin_corona.festejar(supera)
-	fin_sigue.visible = llego and not libre and level < LEVELS.size() - 1
+	fin_corona.visible = not del_dia
+	fin_record.visible = not del_dia
+	fin_sobre.visible = del_dia and _sobre_ganado
+	fin_sigue.visible = llego and not libre and not del_dia and level < LEVELS.size() - 1
 	# Seguir: con el premium, gratis (un corazón, sin anuncio); si no, mirando un anuncio, si hay uno listo.
 	var gratis := Premium.tiene()
 	fin_seguir.visible = not llego and not _siguio and (gratis or Anuncios.hay())
@@ -1322,7 +1398,7 @@ func _mostrar_fin() -> void:
 	else:
 		Sfx.say("otra_vez")
 	if OS.is_debug_build():
-		print("carrera: ", "modo libre, %d puestos" % vuelta if libre else "nivel %d" % level, " · ", "llegó" if llego else "sin vidas a los %d m" % int(dist), " · moneditas ", monedas, " de ",
+		print("carrera: ", "modo libre, %d puestos" % vuelta if libre else ("del día (%s)" % _nivel.lugar if del_dia else "nivel %d" % level), " · ", "llegó" if llego else "sin vidas a los %d m" % int(dist), " · moneditas ", monedas, " de ",
 			mundo.total_monedas, " (", mundo.total_dificiles, " difíciles, ", mundo.total_trampas, " tramposas) · choques ", choques,
 			" · vidas ", vidas, " · puntos ", puntos, " de ", int(ideal), " · estrellas ", estrellas, " · récord ", fin_record.text,
 			(" · se ofrece seguir gratis (premium)" if gratis else " · se ofrece seguir con un anuncio") if fin_seguir.visible else "")

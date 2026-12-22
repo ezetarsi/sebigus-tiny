@@ -731,6 +731,51 @@ def caramelos():
     cand = over(cand, caramelo(cuerpo, AMARILLO, NARANJA, hexc("ffc21f"), blanco=3.5))
     cand = over(cand, caramelo(forma(L, corazon_pts(c, c + 21, 19), 1.5), ROSA, ROSA_OSC, sombra=0, ancho_borde=1.5))
     out["candado"] = cand
+    # --- las recompensas (22/12/2026): el sobre de figuritas, el dorado, el álbum y el sol de cada día de la racha
+    def sobre(cara, borde, canto, adorno):
+        m = mascara(L, L)
+        x0, x1, y0, y1 = c - 46, c + 46, c - 62, c + 62
+        pts = []
+        dientes = 7
+        for i in range(dientes * 2 + 1):   # el borde de arriba, en serrucho (de izquierda a derecha)
+            pts.append((x0 + (x1 - x0) * i / (dientes * 2), y0 + (0 if i % 2 == 0 else 7)))
+        for i in range(dientes * 2 + 1):   # el de abajo (de derecha a izquierda)
+            pts.append((x1 - (x1 - x0) * i / (dientes * 2), y1 - (0 if i % 2 == 0 else 7)))
+        ImageDraw.Draw(m).polygon([(S(x), S(y)) for x, y in pts], fill=255)
+        m = redondeada(m, 1.2)
+        im = caramelo(m, cara, borde, canto, blanco=3.5)
+        banda = mascara(L, L)
+        ImageDraw.Draw(banda).rectangle([S(x0), S(c - 30), S(x1), S(c + 30)], fill=255)
+        im = over(im, solid(BLANCO, ImageChops.multiply(banda, achicada(m, 3.0)), 0.9))
+        return over(im, adorno)
+    out["sobre"] = sobre(hexc("62d5e2"), hexc("2fb0c0"), hexc("4cc6d6"),
+                         caramelo(forma(L, corazon_pts(c, c - 1, 25), 2.0), ROSA, ROSA_OSC, sombra=0, ancho_borde=2.0))
+    out["sobre_dorado"] = sobre(AMARILLO, NARANJA, hexc("ffc21f"),
+                                caramelo(forma(L, estrella_pts(c, c + 1, 27, 0.54), 3.0), ROSA, ROSA_OSC, sombra=0,
+                                         ancho_borde=2.0))
+    hojas = mascara(L, L)
+    ImageDraw.Draw(hojas).rounded_rectangle([S(c - 46), S(c - 54), S(c + 56), S(c + 62)], S(10), fill=255)
+    alb = caramelo(hojas, hexc("ffffff"), hexc("cdb8ef"), hexc("f1e8ff"), blanco=3.5, ancho_borde=2.5, mate=True)
+    tapa = mascara(L, L)
+    ImageDraw.Draw(tapa).rounded_rectangle([S(c - 56), S(c - 62), S(c + 46), S(c + 54)], S(11), fill=255)
+    alb = over(alb, caramelo(tapa, hexc("c39bff"), hexc("9566d6"), hexc("b085f5"), sombra=0.2))
+    lomo = mascara(L, L)
+    ImageDraw.Draw(lomo).rectangle([S(c - 56), S(c - 62), S(c - 38), S(c + 54)], fill=255)
+    alb = over(alb, solid(hexc("8459d4"), ImageChops.multiply(lomo, achicada(tapa, 3.0)), 0.55))
+    alb = over(alb, caramelo(forma(L, estrella_pts(c + 4, c - 3, 30, 0.54), 3.5), AMARILLO, NARANJA, hexc("ffc21f"),
+                             sombra=0, ancho_borde=2.0))
+    out["album"] = alb
+    rayos = mascara(L, L)
+    d = ImageDraw.Draw(rayos)
+    for i in range(8):
+        a = math.radians(45.0 * i + 22.5)
+        ca, sa = math.cos(a), math.sin(a)
+        d.polygon([(S(c + 64 * ca), S(c + 64 * sa)), (S(c + 34 * ca - 15 * sa), S(c + 34 * sa + 15 * ca)),
+                   (S(c + 34 * ca + 15 * sa), S(c + 34 * sa - 15 * ca))], fill=255)
+    d.ellipse([S(c - 40), S(c - 40), S(c + 40), S(c + 40)], fill=255)
+    rayos = redondeada(rayos, 4.0)
+    out["sol"] = caramelo(rayos, AMARILLO, NARANJA, hexc("ffc21f"), blanco=3.5)
+    out["sol_vacio"] = caramelo(rayos, VACIO, VACIO_BORDE, blanco=3.5, luz=0.5, sombra=0.2)
     grandes = {}
     for nombre, im in out.items():
         if nombre.startswith("estrella"):   # las tres estrellas del final de la Carrera van grandes (hasta 290 px)

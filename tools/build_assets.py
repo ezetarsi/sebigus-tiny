@@ -1960,6 +1960,7 @@ def main() -> None:
         resized(SRC / "diseno" / src, 1080).save(OUT / "backgrounds" / f"{bid}.jpg", quality=88)
     room_background().save(OUT / "backgrounds" / "cuarto.jpg", quality=88)
     puzzles()
+    album()
     # Memotest: las cartas que eligió Ezequiel (las que no están en art_source/memotest se borran) y el dorso.
     keep = set()
     for f in sorted((SRC / "memotest").glob("*.png")):
@@ -2022,11 +2023,118 @@ def main() -> None:
         sys.exit("Ropa: no se pudieron generar: " + ", ".join(ropa_wrong))
 
 
+# ------------------------------------------------------------------------------------------- el álbum de figuritas
+# Las recompensas del juego (Ezequiel, 22/12/2026: "Sí, el álbum"): cada día que se entra y cada "carrera del día"
+# dan un sobre con figuritas para un álbum de Tiny (scripts/recompensas.gd). Las figuritas salen de arte que ya
+# hay: los looks de Diseño (art_source/ropa), los íconos que Ezequiel eligió para el memotest (art_source/memotest)
+# y las imágenes de diseño de los modelos de los lugares de la Carrera (art_source/carrera/<lugar>/<cosa>/imagen.png,
+# con el fondo liso recortado). Cuando él pase la carpeta de íconos de Diseño (unos 700, en 41 temas), se suman
+# páginas acá. Cada figurita va a assets/album/<página>_<id>.png, cuadrada, con el borde blanco de una figurita
+# troquelada; album.json dice qué hay en cada página. Godot las importa con pérdida.
+ALBUM_LADO = 280
+ALBUM_QUALITY = 0.88
+ALBUM = [   # página, nombre, color de la página (uno de los de la interfaz), carpeta de art_source
+    ("looks", "Los looks de Tiny", "rosa", "ropa"),
+    ("tesoros", "Mis favoritos", "lila", "memotest"),
+    ("parque", "El parque", "verde", "carrera/parque"),
+    ("playa", "La playa", "amarillo", "carrera/playa"),
+    ("dulces", "Reino de dulces", "rosa", "carrera/dulces"),
+    ("nieve", "La Navidad", "turquesa", "carrera/nieve"),
+    ("mar", "El fondo del mar", "violeta", "carrera/mar"),
+]
+
+
+def album_recorte(im: Image.Image, t0: float = 14.0, t1: float = 46.0) -> Image.Image:
+    """Saca el fondo liso de una imagen de diseño: lo parecido al color del marco y conectado con el marco (con margen
+    para la sombra suave del piso). Lo claro de adentro del dibujo, que no toca el marco, queda."""
+    im = im.convert("RGB")
+    w, h = im.size
+    # El fondo no es de un solo color: viene con un degradé de arriba a abajo. Se toma, fila por fila, el color de
+    # los dos costados del marco (si en alguna fila el dibujo toca el costado, esa fila usa el de la fila anterior).
+    filas = list(Image.blend(im.crop((0, 0, 6, h)).resize((1, h), Image.BOX),
+                             im.crop((w - 6, 0, w, h)).resize((1, h), Image.BOX), 0.5).getdata())
+    medio = sorted(filas, key=sum)[h // 2]
+    ultimo = medio
+    for y, c in enumerate(filas):
+        if max(abs(c[k] - medio[k]) for k in range(3)) > 48:
+            filas[y] = ultimo
+        else:
+            ultimo = c
+    tira = Image.new("RGB", (1, h))
+    tira.putdata(filas)
+    fondo_liso = tira.filter(ImageFilter.GaussianBlur(6)).resize((w, h), Image.BILINEAR)
+    dif = ImageChops.difference(im, fondo_liso).split()
+    d = ImageChops.lighter(ImageChops.lighter(dif[0], dif[1]), dif[2])
+    cerca = d.point(lambda v: 255 if v < t1 else 0)
+    for xy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)):
+        if cerca.getpixel(xy) == 255:
+            ImageDraw.floodfill(cerca, xy, 128)
+    fondo = cerca.point(lambda v: 255 if v == 128 else 0)
+    suave = d.point(lambda v: int(max(0.0, min(1.0, (v - t0) / (t1 - t0))) * 255))
+    alfa = ImageChops.lighter(ImageChops.invert(fondo), ImageChops.multiply(suave, fondo))
+    out = im.convert("RGBA")
+    out.putalpha(alfa.filter(ImageFilter.GaussianBlur(0.8)))
+    return out
+
+
+def figurita(im: Image.Image) -> Image.Image:
+    """Una imagen con transparencia como figurita: recortada a su contenido, centrada en el cuadro y con el borde
+    blanco de las figuritas troqueladas."""
+    im = im.convert("RGBA")
+    caja = im.split()[3].point(lambda v: 255 if v > 24 else 0).getbbox()
+    im = im.crop(caja)
+    borde = 8
+    lugar = ALBUM_LADO - 2 * (borde + 6)
+    k = lugar / max(im.size)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    lienzo = Image.new("RGBA", (ALBUM_LADO, ALBUM_LADO), (0, 0, 0, 0))
+    lienzo.paste(im, ((ALBUM_LADO - im.width) // 2, (ALBUM_LADO - im.height) // 2), im)
+    # el borde blanco: la silueta engordada (desenfocada y vuelta a cortar: engorda en redondo)
+    gordo = lienzo.split()[3].point(lambda v: 255 if v > 40 else 0).filter(ImageFilter.GaussianBlur(borde * 0.7))
+    gordo = gordo.point(lambda v: 255 if v > 26 else 0).filter(ImageFilter.GaussianBlur(1.1))
+    blanco = Image.new("RGBA", lienzo.size, (255, 255, 255, 0))
+    blanco.putalpha(gordo)
+    return Image.alpha_composite(blanco, lienzo)
+
+
+def album() -> None:
+    out = OUT / "album"
+    out.mkdir(parents=True, exist_ok=True)
+    paginas, hechas = [], set()
+    for pid, nombre, color, carpeta in ALBUM:
+        src = SRC / carpeta
+        figus = []
+        if carpeta.startswith("carrera/"):
+            # (la imagen que se usó para el modelo: si se repitió, la última, imagen_2.png, imagen_3.png...)
+            fuentes = [(d.name, sorted(d.glob("imagen*.png"))[-1]) for d in sorted(src.iterdir())
+                       if d.is_dir() and list(d.glob("imagen*.png"))]
+        else:
+            fuentes = [(f.stem.lower(), f) for f in sorted(src.glob("*.png"))]
+        for fid, ruta in fuentes:
+            im = Image.open(ruta)
+            if carpeta.startswith("carrera/"):
+                im = album_recorte(im)
+            nombre_png = f"{pid}_{fid}.png"
+            figurita(im).save(out / nombre_png, optimize=True)
+            hechas.add(nombre_png)
+            figus.append(f"{pid}_{fid}")
+        paginas.append({"id": pid, "nombre": nombre, "color": color, "figus": figus})
+    for viejo in out.glob("*.png"):
+        if viejo.name not in hechas:
+            viejo.unlink()
+            viejo.with_name(viejo.name + ".import").unlink(missing_ok=True)
+    (out / "album.json").write_text(json.dumps({"paginas": paginas}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    lossy_imports(out, ALBUM_QUALITY)
+    print("álbum:", ", ".join(f"{p['id']} {len(p['figus'])}" for p in paginas), "·", len(hechas), "figuritas")
+
+
 if __name__ == "__main__":
     if "--sync" in sys.argv:
         sync()
     elif "--puzzle" in sys.argv:    # solo las ilustraciones del rompecabezas
         puzzles()
+    elif "--album" in sys.argv:     # solo las figuritas del álbum (después, importar)
+        album()
     elif "--ropa" in sys.argv:      # solo la ropa del Maquillaje
         ropa_maquillaje()
     elif "--carrera" in sys.argv:   # solo lo de la Carrera

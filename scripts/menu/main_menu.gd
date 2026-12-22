@@ -26,6 +26,11 @@ const TROFEO := {"x": 1255, "y": 108, "w": 250, "h": 250}
 ## La corona (abre el cartel del pase premium: ver Premium): al lado de la casita, como el trofeo del engranaje. Solo
 ## aparece si hay tienda (o si ya se compró).
 const CORONA := {"x": 405, "y": 108, "w": 250, "h": 250}
+## El álbum de figuritas (ver Recompensas y AlbumPanel): flota a la izquierda de Tiny, debajo del corazón. Con un
+## sobre para abrir es el sobre, que se hamaca; sin sobres, el libro.
+const REGALO := {"x": 20, "y": 1948, "w": 430, "h": 430}
+var _album: AlbumPanel
+var _regalo: Regalo
 var _shake := {}  ## botón -> segundos que le quedan de "temblor" (la Carrera todavía no está)
 ## Las previews de los juegos (desde el 22/12/2026; Ezequiel: "Mejorar menus (sobre todo el principal) que tengan
 ## previews de los juegos" y, a mi pregunta de cómo: "Videos cortos"). Cada tarjeta muestra adentro un video corto del
@@ -64,12 +69,27 @@ func _ready() -> void:
 	_round_button("boton_ajustes", "engranaje")
 	_trofeo_button()
 	_corona_button()
+	_regalo_button()
 	_settings = _settings_panel()
 	_settings.add_to_group("cierra_con_atras")  # el Atrás de Android cierra los ajustes (ver Game)
 	add_child(_settings)
 	_records = RecordsPanel.new()
 	_records.add_to_group("cierra_con_atras")
 	add_child(_records)
+	if _regalo != null:
+		_album = AlbumPanel.new()
+		_album.add_to_group("cierra_con_atras")
+		_album.visibility_changed.connect(func() -> void:
+			if is_instance_valid(_regalo):
+				_regalo.poner(Recompensas.sobres()))
+		_album.ir_a_carrera.connect(func() -> void:
+			Game.recuerdos["carrera_del_dia"] = true  # (la Carrera resalta la ficha de hoy)
+			Game.heart_to("carrera"))
+		add_child(_album)
+		if "abre" in String(Game.args.get("album", "")):  # prueba: abre el álbum
+			get_tree().create_timer(1.0).timeout.connect(_album.open)
+		elif "toca" in String(Game.args.get("album", "")):  # prueba: toca de verdad el sobre del inicio
+			get_tree().create_timer(1.2).timeout.connect(_tocar.bind(_regalo, "sobre"))
 
 	resized.connect(_layout)
 	_layout.call_deferred()
@@ -218,20 +238,47 @@ func _corona_button() -> void:
 		get_tree().create_timer(1.0).timeout.connect(func() -> void: Premium.ofrecer(self))
 
 
+## El sobre del día (o el libro del álbum): solo si están las figuritas (assets/album).
+func _regalo_button() -> void:
+	if Recompensas.todas().is_empty():
+		return
+	Recompensas.entrar()  # (si es otro día, acá se anota y aparece el sobre)
+	_regalo = Regalo.new()
+	add_child(_regalo)
+	_regalo.poner(Recompensas.sobres())
+	_anim.append({"node": _regalo, "r": REGALO, "motion": "regalo", "phase": randf() * TAU})
+	_regalo.pressed.connect(func() -> void:
+		Sfx.play("tap")
+		_album.open())
+
+
+## Al volver al juego después de tenerlo en segundo plano puede ser otro día: se anota y aparece el sobre.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and _regalo != null:
+		Recompensas.entrar()
+		_regalo.poner(Recompensas.sobres())
+
+
 func _tocar_trofeo() -> void:
 	for d in _anim:
 		if d.r == TROFEO:
-			var n: Control = d.node
-			var at := get_viewport().get_final_transform() * (n.global_position + n.size / 2.0)
-			for pressed in [true, false]:
-				var e := InputEventMouseButton.new()
-				e.button_index = MOUSE_BUTTON_LEFT
-				e.pressed = pressed
-				e.position = at
-				e.global_position = at
-				Input.parse_input_event(e)
-				await get_tree().create_timer(0.12).timeout
+			await _tocar(d.node, "")
 			print("menu: trofeo tocado, récords a la vista: ", _records.visible)
+
+
+## Solo para pruebas: un toque de verdad (con eventos del ratón) en el medio de ese control.
+func _tocar(n: Control, que: String) -> void:
+	var at := get_viewport().get_final_transform() * (n.global_position + n.size / 2.0)
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = at
+		e.global_position = at
+		Input.parse_input_event(e)
+		await get_tree().create_timer(0.12).timeout
+	if que == "sobre":
+		print("menu: sobre tocado, álbum a la vista: ", _album.visible)
 
 
 ## Ajustes: el volumen de la música y el de los sonidos (efectos y voz), cada uno con su botón (lo apaga o lo
@@ -384,6 +431,10 @@ func _process(delta: float) -> void:
 				off.y = sin(_t * 1.1) * 3.0
 			"boton":
 				off.y = sin(_t * 0.9 + ph) * 4.0
+			"regalo":  # flota; con un sobre para abrir, además se hamaca
+				off.y = sin(_t * 1.0 + ph) * 6.0
+				if (n as Regalo).hay:
+					rot = sin(_t * 5.0) * 5.0 * maxf(0.0, sin(_t * 1.1))
 			"casa":
 				sc *= 1.0 + 0.04 * maxf(0.0, sin(_t * 1.5))
 			"engranaje":
@@ -414,6 +465,36 @@ func _on_tile(id: String, b: Button) -> void:
 		Game.heart_to(scene)  # entra con un corazón que se abre (mientras carga a Tiny)
 	else:
 		Game.go(scene)
+
+
+## El sobre de figuritas que espera (o, sin sobres, el libro del álbum), con cuántos hay si son más de uno.
+class Regalo extends Button:
+	var hay := false
+	var _lista: Array = []
+
+	func _init() -> void:
+		flat = true
+		focus_mode = FOCUS_NONE
+
+	func poner(lista: Array) -> void:
+		_lista = lista.duplicate()
+		hay = not _lista.is_empty()
+		queue_redraw()
+
+	func _draw() -> void:
+		var abajo := get_draw_mode() in [DRAW_PRESSED, DRAW_HOVER_PRESSED]
+		var lado := minf(size.x, size.y) * (0.92 if abajo else 1.0)
+		var pieza := "album"
+		if hay:
+			pieza = "sobre_dorado" if String(_lista[0]) == "dorado" else "sobre"
+		UI.draw_pieza(self, pieza, size / 2.0, lado)
+		if _lista.size() > 1:
+			var c := Vector2(size.x * 0.78, size.y * 0.22)
+			var r := size.x * 0.13
+			draw_circle(c, r, Color.WHITE)
+			draw_circle(c, r * 0.84, UI.PINK)
+			draw_string(get_theme_default_font(), Vector2(c.x - r, c.y + r * 0.42), str(_lista.size()),
+				HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.2), Color.WHITE)
 
 
 ## Brillitos chiquitos por toda la pantalla: aparecen, titilan y se apagan, de a pocos (sutiles).
