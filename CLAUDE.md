@@ -1857,8 +1857,46 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
-- [ ] **Build 0.28.2 (21/12/2026, `build/tiny-debug.apk` = `build/tiny-debug-0.28.2.apk`, 248,7 MB, código 67; sin
-      instalar: el celular seguía desenchufado): la 0.28.1 con la animación de patinar rehecha.** Ezequiel, al ver
+- [ ] **Build 0.28.3 (21/12/2026, `build/tiny-debug.apk` = `build/tiny-debug-0.28.3.apk`, 248,7 MB, código 68; sin
+      instalar: el celular seguía desenchufado): la 0.28.2 con las piernas más cerradas al patinar.** Ezequiel, al
+      ver el GIF de la 0.28.2: "Es como que las piernas no me convencen, se abren mucho para los costados, está bien
+      asÍ? podemos hacer otra versión?". Tenía razón. GIF: `docs/carrera_rollers.gif`.
+      - **Qué era, medido** (scratchpad `patina/previa.py`, `medir`): los pies llegaban a quedar a 61 cm uno del
+        otro (38 de media; entre las dos articulaciones de la cadera de Tiny hay 8 cm), el izquierdo hasta 45 cm
+        de la línea de la cadera y el derecho hasta 36 (desparejo). El movimiento de Meshy ya venía ancho (52 cm:
+        se le habían pedido zancadas anchas de patinadora de velocidad) y yo lo había agrandado con `zancada` 1,35
+        y `ancho` 1,05. De atrás, que es como se ve en el juego, lo de costado es lo que más se nota.
+      - **Qué se hizo, sin créditos** (`abre` y `empuje` en `POSTURA`, en `race_pose` de
+        `tools/tiny3d/meshy_pesos.py`): cada pie queda de costado entre 0,07 y 0,34 largos de pierna de la línea
+        de la cadera (de 5 a 25 cm; los dos con el mismo recorrido, aunque el movimiento venga desparejo) y el
+        35 % de lo que deja de abrirse pasa a ir hacia atrás: el empujón sale en diagonal hacia atrás. Los pies se
+        separan 35 cm como mucho (26 de media y 14 como mínimo: los patines no se tocan). La rodilla más cerrada
+        pasó de 92 a 75 grados. Lo demás (cadera baja, torso, brazos, ritmo) no cambió.
+      - **Decisión mía:** se probaron tres aperturas en la vista previa (31, 35 y 38 cm de separación máxima) y
+        quedó la del medio. Si la quiere más o menos cerrada es un número (`abre`).
+      - **Para probar variantes:** `tiny_meshy4_pesos.glb` ya trae la postura aplicada; aplicarla otra vez en
+        memoria la aplica dos veces (me pasó al medir: la rodilla "de antes" daba 92 en vez de 117). La vista
+        previa usa ahora una copia del cuerpo con el ciclo sin postura: se guarda el .glb, se corre
+        `meshy_pesos.py` con `MP_SIN_POSTURA=1`, se copia lo que sale al scratchpad
+        (`patina/pesos_sin_postura.glb`) y se devuelve el de antes. `patina/previa.sh <carpeta>
+        '{"abre": [0.07, 0.30]}'`; con `PAT_N=0` solo mide; con `PAT_SIN=1`, la de la 0.28.2.
+      - **La cadena**, como en la 0.28.2: `v10/corre4.sh` (el pelo cerró el ciclo a la tercera pasada),
+        `patina/skins_todas.sh` con `RUN_LIMITED_NUCLEOS=4` (los seis conjuntos, 30 minutos, 42 a 52 % de CPU),
+        `build_assets.py --carrera` y, **antes de importar, recuperar las texturas que borra**
+        (`git ls-files -d -z | xargs -0 git checkout --`): así alcanzó una sola importación y ningún `.import`
+        cambió. El GIF: `propuesta/grabar.sh patina 330 --scene=carrera --level=0 --autoplay=1 --skin=lucy
+        --rollers` y `patina/gif_cmp.py solo patina <salida>` (o `cmp <antes> <ahora> <salida>`: los dos lado a
+        lado; la carrera no es la misma en las dos grabaciones, fuera del modo captura va al azar).
+      Probado en la PC (20:9): los seis conjuntos juntan los rollers a los 13 m y patinan (`patina: true`); Experta
+      entera con el piloto y galaxia (llegó sin chocar, 1.120 puntos, como antes); los gestos (`--autoplay=3`), el
+      festejo del Memotest y el chequeo sin ventana, sin errores. CPU: entre 8 y 52 %; la exportación, 43 %. Sin
+      créditos. El APK pesa lo mismo que el anterior (880 bytes más).
+      **Sin instalar ni medir en el celular** (lo pendiente de la 0.28.0 y la 0.28.1 sigue en pie). **Sin
+      probar:** nada con el dedo. Queda: con las piernas más juntas, de atrás se lee menos el patinaje y más una
+      carrera con patines (a ver qué dice él); el ritmo sigue en 0,62 (`PATINA_RITMO`); el video de la Carrera de
+      la página de presentación sigue cortado antes de los rollers.
+- [x] **Build 0.28.2 (21/12/2026, guardada en `build/tiny-debug-0.28.2.apk`, 248,7 MB, código 67; nunca se
+      instaló: la incluye la 0.28.3): la 0.28.1 con la animación de patinar rehecha.** Ezequiel, al ver
       el GIF de la 0.28.0: "No sé si me gusta como usa los rollers, es como una animación de alguien que está
       paseando en vez de corriendo una carrera en rollers". Tenía razón. GIF nuevo: `docs/carrera_rollers.gif`.
       - **Qué era:** el movimiento que devolvió Meshy avanzaba a 0,91 m/s (corriendo va a 4,9): rodillas casi sin
@@ -1875,7 +1913,7 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         (el empujón más largo) y los pies van un 5 % más abiertos; los brazos cuelgan (devuelven en el hombro el
         80 % de la inclinación), su vaivén se multiplica por 2,4 y el codo se flexiona de 18 grados con el brazo
         atrás a 70 con el brazo adelante (bombea). Como cada cuadro sale solo de su pose, el ciclo sigue cerrado.
-      - **Para ajustar la postura sin correr la cadena:** scratchpad `patina/previa.sh <carpeta> ['{"baja": 0.2}']`
+      - **Para ajustar la postura sin correr la cadena:** scratchpad `patina/previa.sh <carpeta> ['{"baja": 0.2}']` (desde la 0.28.3 parte de una copia sin postura: ver esa build)
         (aplica la postura en memoria al cuerpo ya armado, `tiny_meshy4_pesos.glb`, y saca una hoja de atrás, de
         costado y de tres cuartos: un minuto; con `PAT_SIN=1`, como está). Primero la probé con 48 grados de
         inclinación: quedaba como patinadora de velocidad, pero de atrás, que es como se ve en el juego, casi no

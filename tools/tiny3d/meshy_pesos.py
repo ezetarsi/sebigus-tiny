@@ -303,11 +303,18 @@ def close_cycle(act, blend: int = 7) -> float:
 # hueso de la columna (de abajo arriba); `mira`, cuántos de esos grados conserva la cabeza (el resto lo devuelven el
 # cuello y la cabeza: mira hacia adelante); `cuelga`, qué parte de la inclinación devuelve el brazo en el hombro (1 =
 # cuelga vertical); `vaiven`, por cuánto se multiplica el vaivén del brazo hacia adelante y atrás; `codo`, grados que
-# se flexiona el codo con el brazo atrás y con el brazo adelante (bombea: adelante va más doblado); `ancho`, por cuánto se separan los pies de la línea del medio; `zancada`, por cuánto se
-# agranda el recorrido de cada pie alrededor de su lugar medio (el empujón más largo; lo que se levanta del piso, lo
-# mismo).
+# se flexiona el codo con el brazo atrás y con el brazo adelante (bombea: adelante va más doblado); `ancho`, por cuánto
+# se separan los pies de la línea del medio; `zancada`, por cuánto se agranda el recorrido de cada pie alrededor de su
+# lugar medio (el empujón más largo; lo que se levanta del piso, lo mismo).
+# `abre` y `empuje` (21/12/2026, Ezequiel al ver la primera versión: "las piernas no me convencen, se abren mucho para
+# los costados"; los pies llegaban a quedar a 61 cm uno del otro): con `abre` = (mínimo, máximo), en largos de pierna,
+# cada pie queda de costado entre esas dos distancias de la línea de la cadera (el que apoya, debajo del cuerpo; el
+# que empuja, hasta el máximo; los dos pies con el mismo recorrido, aunque el movimiento venga desparejo), y reemplaza
+# a `ancho` y a la parte de costado de `zancada`; `empuje` es qué parte de lo que el pie deja de abrirse pasa a ir
+# hacia atrás (el empujón sale en diagonal hacia atrás en vez de hacia el costado, y la pierna se sigue estirando).
 POSTURA = {"patina": {"baja": 0.14, "atras": 0.05, "pelvis": 8.0, "lomo": (6.0, 7.0, 7.0), "mira": 10.0,
-                      "cuelga": 0.8, "vaiven": 2.4, "codo": (18.0, 70.0), "ancho": 1.05, "zancada": 1.35}}
+                      "cuelga": 0.8, "vaiven": 2.4, "codo": (18.0, 70.0), "ancho": 1.05, "zancada": 1.35,
+                      "abre": (0.07, 0.34), "empuje": 0.35}}
 
 
 def race_pose(sc, arm, act, cfg) -> dict:
@@ -356,6 +363,13 @@ def race_pose(sc, arm, act, cfg) -> dict:
     pie_medio = {s: sum((pos(cur[f, s + "Foot"]) for f in ciclo), Vector()) / len(ciclo) for s in ("Left", "Right")}
     pie_piso = {s: min(pos(cur[f, s + "Foot"]).z for f in ciclo) for s in ("Left", "Right")}
     zancada = cfg.get("zancada", 1.0)
+    abre, lat = cfg.get("abre"), {}
+    if abre:        # de cada pie: hacia qué lado queda y entre qué distancias de la cadera se mueve, de costado
+        for s in ("Left", "Right"):
+            ds = [pos(cur[f, s + "Foot"]).x - pos(cur[f, "Hips"]).x for f in ciclo]
+            sg = 1.0 if sum(ds) >= 0.0 else -1.0
+            lat[s] = (sg, min(sg * d for d in ds), max(sg * d for d in ds))
+    sep = [0.0, 0.0]                    # lo más que se separan los pies, antes y después
     lomo = dict(zip(("Spine02", "Spine01", "Spine"), cfg["lomo"]))
     total = cfg["pelvis"] + sum(cfg["lomo"])
     vuelve = total - cfg["mira"]        # lo que devuelven el cuello y la cabeza
@@ -366,6 +380,7 @@ def race_pose(sc, arm, act, cfg) -> dict:
     for f in frames:
         new = {}
         ph = pos(cur[f, "Hips"])
+        pies = {}
         for n in names:
             p = parent[n]
             if p is None:
@@ -400,6 +415,12 @@ def race_pose(sc, arm, act, cfg) -> dict:
             a.y = pie_medio[s].y + (a0.y - pie_medio[s].y) * zancada
             a.z = pie_piso[s] + (a0.z - pie_piso[s]) * zancada
             a.x = ph.x + (a.x - ph.x) * cfg["ancho"]
+            if abre:
+                sg, d0, d1 = lat[s]
+                d = sg * (a0.x - ph.x)
+                nd = (abre[0] + (abre[1] - abre[0]) * (d - d0) / max(d1 - d0, 1e-6)) * leg
+                a.x = ph.x + sg * nd
+                a.y += cfg.get("empuje", 0.0) * (d - nd)        # (+y es hacia atrás)
             l1, l2 = (k0 - h0).length, (a0 - k0).length
             v = a - h
             dist = min(v.length, (l1 + l2) * 0.999)
@@ -416,11 +437,13 @@ def race_pose(sc, arm, act, cfg) -> dict:
             pie = cur[f, ft].copy()
             pie.translation = a
             new[ft] = pie
+            pies[s] = (a0.x, a.x)
             for n in names:             # lo que cuelga del pie (la punta) lo sigue
                 if parent[n] == ft:
                     new[n] = new[ft] @ cur[f, ft].inverted() @ cur[f, n]
             antes = min(antes, knee(h0, k0, a0))
             ahora = min(ahora, knee(h, k, a))
+        sep = [max(sep[i], abs(pies["Left"][i] - pies["Right"][i])) for i in (0, 1)]
         want = {n: mwi @ new[n] for n in names}
         for n in names:
             if n not in tocados:
@@ -444,7 +467,8 @@ def race_pose(sc, arm, act, cfg) -> dict:
     if was[1] is not None:
         arm.animation_data.action_slot = was[1]
     sc.frame_set(was[2])
-    return {"rodilla_antes": round(antes, 1), "rodilla_ahora": round(ahora, 1), "inclinacion": round(total, 1)}
+    return {"rodilla_antes": round(antes, 1), "rodilla_ahora": round(ahora, 1), "inclinacion": round(total, 1),
+            "pies_antes_cm": round(sep[0] * 100.0, 1), "pies_ahora_cm": round(sep[1] * 100.0, 1)}
 
 
 def in_place(arm, act, fps: float, flat: bool = False):
