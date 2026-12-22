@@ -24,6 +24,15 @@ var _records: RecordsPanel
 ## piezas de la interfaz (px del diseño).
 const TROFEO := {"x": 1255, "y": 108, "w": 250, "h": 250}
 var _shake := {}  ## botón -> segundos que le quedan de "temblor" (la Carrera todavía no está)
+## Las previews de los juegos (desde el 22/12/2026; Ezequiel: "Mejorar menus (sobre todo el principal) que tengan
+## previews de los juegos" y, a mi pregunta de cómo: "Videos cortos"). Cada tarjeta muestra adentro un video corto del
+## juego andando, que se repite (assets/home/previews/<juego>.ogv, Ogg Theora de 380 x 304 sin sonido: ver
+## tools/video/preview_cuadros.py), debajo del vidrio de la tarjeta (preview.gdshader); el ícono de Diseño pasa a ser
+## una insignia en la esquina. Sin el archivo, la tarjeta queda como siempre. Prueba: --sin=previews.
+const PREVIEWS := "res://assets/home/previews/"
+const VIDEO := Rect2(0.068, 0.07, 0.862, 0.84)       ## dónde va el video dentro de la tarjeta (partes de su ancho y alto)
+const INSIGNIA := {"tam": 0.42, "x": 0.15, "y": 0.16}  ## el ícono como insignia: tamaño y dónde queda su centro en la tarjeta (arriba a la izquierda: es donde menos tapa)
+var _videos: Array[Dictionary] = []                  ## video y tarjeta
 
 
 func _ready() -> void:
@@ -130,7 +139,13 @@ func _tile(id: String, t: Dictionary, k: int) -> void:
 	var base := _texture("mini_%s.png" % id)
 	base.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	b.add_child(base)
-	var icon := _layer("mini_%s_icono" % id, t.icono, "icono_" + id, {"tile": t.base}, b)
+	var donde: Dictionary = t.icono
+	if _preview(id, b):  # con el video adentro, el ícono va de insignia en la esquina
+		var w := float(t.icono.w) * float(INSIGNIA.tam)
+		var h := float(t.icono.h) * float(INSIGNIA.tam)
+		donde = {"x": float(t.base.x) + float(t.base.w) * float(INSIGNIA.x) - w * 0.5,
+			"y": float(t.base.y) + float(t.base.h) * float(INSIGNIA.y) - h * 0.5, "w": w, "h": h}
+	var icon := _layer("mini_%s_icono" % id, donde, "icono_" + id, {"tile": t.base}, b)
 	if id == "runner":
 		icon.material = _shader("ola", {"amp": 0.025, "freq": 7.0, "vel": 2.4, "bandera": true})
 	b.button_down.connect(func() -> void:
@@ -138,6 +153,24 @@ func _tile(id: String, t: Dictionary, k: int) -> void:
 	b.button_up.connect(func() -> void:
 		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	b.pressed.connect(_on_tile.bind(id, b))
+
+
+## El video corto de un juego, dentro de su tarjeta. Dice si lo hay.
+func _preview(id: String, b: Button) -> bool:
+	var ruta := PREVIEWS + id + ".ogv"
+	if "previews" in String(Game.args.get("sin", "")) or not ResourceLoader.exists(ruta):
+		return false
+	var v := VideoStreamPlayer.new()
+	v.stream = load(ruta)
+	v.expand = true
+	v.loop = true
+	v.autoplay = true
+	v.volume_db = -80.0
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	v.material = _shader("preview", {"aspecto": 1.25})
+	b.add_child(v)
+	_videos.append({"node": v, "tile": b})
+	return true
 
 
 func _round_button(file: String, motion: String) -> void:
@@ -277,6 +310,12 @@ func _layout() -> void:
 				n.pivot_offset = Vector2(n.size.x / 2.0, n.size.y)  # desde abajo
 			_:
 				n.pivot_offset = n.size / 2.0
+	for d in _videos:  # cada video, dentro de su tarjeta
+		var v: VideoStreamPlayer = d.node
+		var b: Control = d.tile
+		v.position = b.size * VIDEO.position
+		v.size = b.size * VIDEO.size
+		(v.material as ShaderMaterial).set_shader_parameter("aspecto", v.size.x / maxf(v.size.y, 1.0))
 
 
 # --- Movimiento ---------------------------------------------------------------------
