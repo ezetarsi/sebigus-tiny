@@ -85,7 +85,7 @@ OUTFITS = {
     # no siguen a los brazos (las mangas cuelgan a su altura); "cubre_desde_cintura": lo que tapa el suéter no se
     # dibuja, pero las piernas debajo de la pollera sí (se ven cuando la pollera vuela)
     "lucy": {"cuerpo": "galaxia", "prendas": ["lucy"], "calzado": "zapatillas_lila", "visor": False, "cubre": True,
-             "cubre_desde_cintura": True, "brazos": {"margen": 4.0, "tope": 30.0},
+             "cubre_desde_cintura": True, "brazos": {"margen": 4.0, "tope": 30.0}, "plancha": True,
              "falda": {"prenda": "lucy", "sin_mangas": True, "cadenas": 24, "huesos": 5, "padre": "Hips", "forma": (3.0, 1.8),
                        "ancla": (1.2, 0.9), "zeta": (0.9, 0.7), "aire": (0.5, 1.4), "peso": 0.8, "cae": 1.0, "margen": 1.2,
                        "suelta": 0.4, "brazo": 3.5, "banda": (0.8, 1.04), "remolino": 8.0, "pareja": 0.12, "doblez": 0.25,
@@ -486,13 +486,15 @@ def offset(A, B, s, rounds=14):
     return t, err
 
 
-def drop_hidden(me, body, far, rays=26):
+def drop_hidden(me, body, far, rays=26, keep=None):
     """Saca de una prenda quieta las caras que no se ven desde ningún lado: la cáscara de Meshy trae el derecho y el
     revés de la tela, y el material del juego dibuja el derecho de los dos lados, así que lo que queda encerrado (el
     revés que mira al cuerpo, una remera debajo de un chaleco) solo suma triángulos (casi la mitad). Desde el centro
     de cada cara salen `rays` rayos repartidos alrededor de hacia donde mira: si todos chocan con otra cara de la
     prenda o con el cuerpo (`body`, sin el pelo) antes de `far`, nadie la ve y se va. Lo que se ve por una abertura
-    (el cuello, un puño, el ruedo) tiene algún rayo libre y se queda.
+    (el cuello, un puño, el ruedo) tiene algún rayo libre y se queda. `keep`: vértices cuyas caras se quedan pase lo que
+    pase (el pliegue de la axila: es un surco angosto, sus caras se ven solo desde un abanico chico de direcciones que
+    26 rayos no siempre aciertan, y sacadas dejaban un borde roto a la vista).
     (Antes: "se va si mira hacia el cuerpo y tiene otra cara de la prenda detrás". Con la piel más cercana como
     referencia, junto a una mano o debajo del pelo "afuera" quedaba al revés y se iba el derecho; con el torso solo,
     se iban a medias las caras de adentro del cuello del buzo, que se ven: astillas oscuras.)
@@ -528,6 +530,8 @@ def drop_hidden(me, body, far, rays=26):
     # (lo que está pegado a una cara que se ve, hasta tres caras hacia adentro, se queda: con pocos rayos, el borde
     # de lo que se ve por una abertura quedaba dentado)
     out = set(gone)
+    if keep is not None:
+        out = {f for f in out if not any(keep[v.index] for v in f.verts)}
     for _ in range(3):
         edge = {f for f in out if any(g not in out for e in f.edges for g in e.link_faces)}
         out -= edge
@@ -540,6 +544,275 @@ def drop_hidden(me, body, far, rays=26):
     bm.free()
     me.update()
     return n0 - len(me.polygons), len(me.polygons)
+
+
+def move_together(V, D, clase, s, r=0.005, veces=2):
+    """El corrimiento `D` de cada vértice, parejo con el de los que tiene al lado EN EL ESPACIO (a menos de `r` metros)
+    y son de la misma tela (`clase`: cuánto sigue cada uno al brazo; no se mezclan la manga y el torso del buzo, que
+    ahí se cruzan y van para lados contrarios). La tela de Meshy es una cáscara doble, el derecho y el revés a 1 mm:
+    si cada cara se mueve por su cuenta (por la malla no son vecinas), el revés asoma a través del derecho y en el
+    juego se ve como astillas grises. Es lo mismo que en el calce (`push_stack`, en ropa_ajuste.py): el revés se mueve
+    igual que el derecho de al lado."""
+    from mathutils import Vector, kdtree
+    toca = np.nonzero(np.linalg.norm(D, axis=1) > 1e-9)[0]
+    if not len(toca):
+        return D
+    kd = kdtree.KDTree(len(V))
+    for i, v in enumerate(V):
+        kd.insert(v, i)
+    kd.balance()
+    cerca = set()
+    for i in toca:
+        cerca.update(j for _c, j, _d in kd.find_range(Vector(V[i]), r * s))
+    vec = {i: np.array([j for _c, j, _d in kd.find_range(Vector(V[i]), r * s) if abs(clase[j] - clase[i]) < 0.35] or [i])
+           for i in cerca}
+    for _ in range(veces):
+        N = D.copy()
+        for i, js in vec.items():
+            N[i] = D[js].mean(axis=0)
+        D = N
+    return D
+
+
+def iron_armpits(me, arm_tree, torso_tree, s, brazo=None, floor=None, lejos=(0.14, 0.20), margen=0.0015, banda=0.004,
+                 cerca=0.03, alisa=8, vueltas=10, tope_mueve=0.04, arriba=(-0.005, 0.015), abajo=(0.06, 0.12),
+                 radio=(0.05, 0.10), plancha=20):
+    """Acomoda la tela atrapada entre el brazo y el torso en una prenda quieta (el Maquillaje). Una prenda con mangas
+    se modela con los brazos abiertos; al bajarlos, la manga (un tubo) queda con su mitad de adentro metida en el torso
+    del buzo (otro tubo) y el costado del buzo, metido en la manga: se atraviesan casi de canto y, como las dos telas
+    tienen relieve, el cruce se ve como un tajo en serrucho a lo largo de la axila (Ezequiel, 22/12/2026, del buzo de
+    LUCY_TEEN: "la que tiene la ropa mal").
+    La regla: **cada tela se queda de su lado**, como una manga abullonada apretada contra el cuerpo. Entre el brazo y
+    el torso hay una superficie media (los puntos a la misma distancia de la piel del brazo que de la del torso). La
+    tela de la manga (`brazo`: cuánto sigue cada vértice a los huesos del brazo) que pasó de ahí hacia el torso vuelve
+    hasta ella, y la del torso del buzo que pasó hacia el brazo, también: quedan las dos apoyadas en la superficie
+    media, una de cada lado, a `margen`. Lo que se ve son las dos telas doblando hacia ese contacto: un pliegue en V,
+    sin cruces de canto y sin serrucho. Para que las capas de una misma tela (el derecho y el revés) no se mezclen al
+    aplastarse, el lugar de cada vértice dentro del contacto (`banda`) sale de cuánto había cruzado, y se calcula UNA
+    sola vez, con la prenda como vino: aplicando la compresión en cada vuelta, todo terminaba en la misma hoja y se
+    veían astillas en el fondo de la V. Antes de eso, la tela que está junto a la superficie media (a menos de `cerca`
+    de su lado, o cruzada) se empareja con sus vecinos (`alisa`): despliega el acordeón; después ya no se empareja lo
+    aplastado (mezclaba las capas), solo la franja del doblez.
+    Dónde vale: **de la axila para abajo, y solo cerca de ella** (`arriba` y `abajo`: metros respecto de lo más alto
+    del pliegue entre el brazo y el torso, de donde vale entero a donde ya no vale) y nunca debajo de `floor` (la
+    pollera, las manos). Más abajo de la axila (del codo a la cintura) no: ahí la manga abullonada y el buzo abolsado
+    se meten mucho uno en el otro, separarlos pide mover la tela hasta 10 cm y en el juego aparecían astillas oscuras
+    que antes no estaban (lo aplastado en el contacto queda a la vista, estirado y con su sombra propia); como venía,
+    ese encuentro se lee como una costura y está bien. Más arriba no: la "piel
+    del brazo" empieza en un anillo alrededor del brazo, a la altura de la axila, y el hombro cuenta como torso; ahí la
+    superficie media corta el brazo de lado a lado y la regla tironeaba la tela del hombro (un escalón en la manga).
+    También se apaga lejos de las dos pieles (`lejos`: la suma de las dos distancias) y en la costura de la sisa
+    (donde `brazo` anda por la mitad no hay lado). Ningún punto se va a más de `tope_mueve`.
+    Antes que nada, **el acordeón de alrededor de la axila** (el pliegue de adelante y el de atrás, de la axila al
+    hombro: ahí no hay dos telas que se crucen, es la misma tela arrugada por bajar el brazo) se plancha: alrededor de
+    lo más alto del pliegue de cada lado (`radio`, metros: de donde vale entero a donde ya no) la tela se empareja con
+    sus vecinos sin achicarse (`plancha` vueltas de ida y vuelta: saca las arrugas y deja la forma).
+    Todo en el espacio de `me` (`s` = unidades por metro). Probado antes y descartado: solo emparejar con los vecinos
+    la tela del fondo del pliegue (movía la tela escondida y el tajo seguía: lo que se ve es dónde se cruzan las dos telas); llevar cada tela a
+    apoyarse sobre su piel (en el fondo del pliegue no cambia lo que se ve; en todo lo que cruzó, abre la V y vuelve
+    el borde dentado); sacar la manga por afuera del torso del buzo con rayos (picos de 13 cm); y medir "adentro o
+    afuera" con la normal de la piel (la del brazo es una malla abierta: la tela del pecho contaba como metida en el
+    brazo y la regla la arrancaba del cuerpo).
+    Al final, el corrimiento de cada vértice se empareja con el de los que tiene al lado en el espacio
+    (`move_together`): el derecho y el revés de la tela se mueven juntos. (Sin eso, y con el recorte de lo escondido
+    apagado en la zona, en el juego el revés asomaba como astillas grises: costó tres vueltas verlo, porque en arcilla
+    las dos caras son del mismo color.)
+    Devuelve qué vértices movió, y cuántos fueron y cuánto se movieron (cm: el que más y la mediana)."""
+    from mathutils import Vector
+    V = np.array([v.co[:] for v in me.vertices])
+    n = len(V)
+    nada = np.zeros(n, bool), (0, 0.0, 0.0)
+    if brazo is None or len(brazo) != n:
+        return nada
+    E = np.array([e.vertices[:] for e in me.edges])
+
+    def suave(x, a, b):
+        x = np.clip((x - a) / (b - a), 0.0, 1.0)
+        return x * x * (3.0 - 2.0 * x)
+
+    def suave1(x):
+        x = min(1.0, max(0.0, x))
+        return x * x * (3.0 - 2.0 * x)
+
+    lado = 1.0 - 2.0 * suave(np.asarray(brazo, float), 0.35, 0.65)     # +1 el torso del buzo, -1 la manga, 0 la costura
+    signo, peso_lado = np.sign(lado), np.abs(lado)
+    piso = np.ones(n) if floor is None else np.clip((V[:, 2] - floor) / (0.03 * s), 0.0, 1.0)
+    deg = np.zeros(n)
+    np.add.at(deg, E[:, 0], 1.0)
+    np.add.at(deg, E[:, 1], 1.0)
+    deg = np.maximum(deg, 1.0)
+
+    def vecinos(X):
+        S = np.zeros_like(X)
+        np.add.at(S, E[:, 0], X[E[:, 1]])
+        np.add.at(S, E[:, 1], X[E[:, 0]])
+        return S / (deg[:, None] if X.ndim == 2 else deg)
+
+    tope = lejos[1] * s
+    techo = np.ones(n)          # (se llena abajo: cuánto vale la regla a la altura de cada vértice)
+
+    def medir(P, idx, pinza=None):
+        """De cada vértice: cuánto está de su lado (`q`, en unidades de `me`; negativo = cruzó), cuánto pesa ahí la
+        regla (`w`) y hacia dónde crece `q` por unidad (`G`). Con `pinza` (una lista), anota ahí los que están justo
+        en el pliegue: entre las dos pieles, que se miran de frente."""
+        q, w, G = np.full(n, 1e9), np.zeros(n), np.zeros((n, 3))
+        for i in idx:
+            if piso[i] <= 0.0 or techo[i] <= 0.0:
+                continue
+            pt = Vector(P[i])
+            ra = arm_tree.find_nearest(pt, tope)
+            if ra[0] is None:
+                continue
+            rt = torso_tree.find_nearest(pt, tope)
+            if rt[0] is None:
+                continue
+            ua, ut = pt - ra[0], pt - rt[0]
+            da, dt = ua.length, ut.length
+            if da < 1e-9 or dt < 1e-9:
+                continue
+            if pinza is not None and da + dt < 0.025 * s and ra[1].dot(rt[1]) < -0.5:
+                pinza.append(i)
+            if signo[i] == 0.0:
+                continue
+            # (las distancias, sin signo: la piel del brazo es una malla abierta y junto a su borde no hay adentro ni afuera)
+            ga, gt = ua / da, ut / dt
+            wz = (1.0 - suave1((ga.dot(gt) - 0.6) / 0.3)) * (1.0 - suave1(((da + dt) / s - lejos[0]) / (lejos[1] - lejos[0])))
+            if wz <= 0.0:
+                continue
+            g = ga - gt                 # hacia dónde crece (distancia al brazo - distancia al torso)
+            q[i] = signo[i] * (da - dt)
+            G[i] = (signo[i] / max(g.length_squared, 0.25)) * np.array(g)
+            w[i] = wz * peso_lado[i] * piso[i] * techo[i]
+        return q, w, G
+
+    # hasta dónde sube el pliegue, de cada lado
+    pinza = []
+    medir(V, range(n), pinza)
+    pinza = np.array(pinza, int)
+    if not len(pinza):
+        return nada
+    cx = float(np.median(V[:, 0]))
+    es_izq = V[:, 0] < cx
+    altos = []
+    wa = np.zeros(n)            # cuánto se plancha cada vértice: alrededor de lo más alto del pliegue de su lado
+    for mitad in (es_izq, ~es_izq):
+        pz = pinza[mitad[pinza]]
+        z = V[pz, 2]
+        if len(z) < 20:
+            techo[mitad] = 0.0
+            continue
+        z1 = float(np.percentile(z, 99.0))
+        altos.append(round(z1 / s, 3))
+        techo[mitad] = ((1.0 - suave(V[mitad, 2], z1 + arriba[0] * s, z1 + arriba[1] * s))
+                        * (1.0 - suave((z1 - V[mitad, 2]) / s, abajo[0], abajo[1])))
+        punta = V[pz[z >= np.percentile(z, 95.0)]].mean(axis=0)
+        wa = np.maximum(wa, np.where(mitad, 1.0 - suave(np.linalg.norm(V - punta, axis=1) / s, radio[0], radio[1]), 0.0))
+    wa *= piso
+
+    def a_mano(P):              # ningún punto se va a más de `tope_mueve` de donde estaba
+        D = P - V
+        d = np.linalg.norm(D, axis=1)
+        return V + D * np.minimum(1.0, tope_mueve * s / np.maximum(d, 1e-9))[:, None]
+
+    m, bd = margen * s, banda * s
+    # 0. el acordeón de alrededor de la axila, planchado (ida y vuelta: no achica)
+    P = V.copy()
+    for _ in range(plancha):
+        P += 0.5 * wa[:, None] * (vecinos(P) - P)
+        P -= 0.53 * wa[:, None] * (vecinos(P) - P)
+    q, w, G = medir(P, range(n))
+    zona = np.nonzero(w > 0.0)[0]
+    if not len(zona):
+        return nada
+    # 1. desplegar el acordeón de junto a la superficie media: eso, o lo cruzado, parejo con sus vecinos
+    wl = w * (1.0 - suave(q / s, 0.4 * cerca, cerca))
+    for _ in range(2):
+        wl = 0.5 * wl + 0.5 * vecinos(wl)
+    for _ in range(alisa):
+        P += 0.5 * wl[:, None] * (vecinos(P) - P)
+    # 2. el lugar de cada uno en el contacto, una sola vez: según cuánto cruzó
+    q0, w0, G = medir(P, zona)
+    w0 = np.minimum(w0, w)
+    cruzo = (q0 < m + bd) & (w0 > 0.0)
+    cruzados = int(cruzo.sum())
+    destino = np.where(cruzo, m + bd * np.exp(np.minimum((q0 - m - bd) / bd, 0.0)), 0.0)
+    destino = np.where(cruzo, q0 + w0 * (destino - q0), 0.0)       # (donde la regla vale a medias, llega a medio camino)
+    q = q0
+    for _ in range(vueltas):
+        paso = np.where(cruzo & (q < 1e8), np.clip(destino - q, -0.015 * s, 0.015 * s), 0.0)
+        P = a_mano(P + paso[:, None] * G)
+        q, _w, G = medir(P, zona)
+    # 3. la franja del doblez (lo que no cruzó y quedó al lado), pareja; lo aplastado no se toca más
+    wd = w0 * (~cruzo) * (1.0 - suave(q0 / s, 0.3 * cerca, 0.8 * cerca))
+    for _ in range(3):
+        P += 0.5 * wd[:, None] * (vecinos(P) - P)
+    P = a_mano(P)
+    q, _w, G = medir(P, zona)
+    lejos_del_destino = int((cruzo & (w0 > 0.9) & (q < 0.5 * m)).sum())
+    print(f"      cada tela de su lado: {len(zona)} vértices en la zona, de {n} (manga {int((lado[zona] < -0.5).sum())}, "
+          f"torso {int((lado[zona] > 0.5).sum())}); lo más alto del pliegue, de cada lado: {altos}; "
+          f"habían cruzado {cruzados}; quedan cruzados {lejos_del_destino}")
+    P = V + move_together(V, P - V, np.asarray(brazo, float), s)   # el derecho y el revés, juntos
+    mv = np.linalg.norm(P - V, axis=1) / s * 100.0
+    for v, c in zip(me.vertices, P):
+        v.co = c
+    me.update()
+    tocados = mv > 0.05
+    return tocados, (int(tocados.sum()), round(float(mv.max()), 2),
+                  round(float(np.median(mv[tocados])) if tocados.any() else 0.0, 2))
+
+
+def fill_grooves(me, arm_tree, torso_tree, s, peso, clase, hondo=0.0015, vueltas=80, pasadas=3):
+    """Rellena los surcos hondos y angostos de la tela (donde `peso` lo pide: las mangas). Las mangas abullonadas
+    traen frunces modelados; alivianada la malla, algunos quedan como surcos de 5 a 10 mm de hondo y 2 o 3 de ancho,
+    que en el juego, con la sombra propia de la tela, se ven como tajos oscuros a la altura del codo (se veían en las
+    dos mangas del buzo de LUCY_TEEN, de frente). La tela se compara con ella misma alisada (un filtro que saca las
+    arrugas sin achicar la forma, `vueltas` de ida y vuelta): donde un vértice queda más cerca del cuerpo que la tela
+    alisada por más de `hondo` (metros), sube hacia ella hasta quedar a `hondo`. Las crestas no se tocan y el relieve
+    del tejido (1 mm) tampoco. El derecho y el revés se mueven juntos (`move_together`, con `clase`). Devuelve qué
+    vértices movió, y cuántos y cuánto (cm: el que más y la mediana)."""
+    from mathutils import Vector
+    V = np.array([v.co[:] for v in me.vertices])
+    n = len(V)
+    peso = np.asarray(peso, float)
+    idx = np.nonzero(peso > 0.01)[0]
+    if not len(idx):
+        return np.zeros(n, bool), (0, 0.0, 0.0)
+    E = np.array([e.vertices[:] for e in me.edges])
+    deg = np.zeros(n)
+    np.add.at(deg, E[:, 0], 1.0)
+    np.add.at(deg, E[:, 1], 1.0)
+    deg = np.maximum(deg, 1.0)[:, None]
+
+    def vecinos(X):
+        S = np.zeros_like(X)
+        np.add.at(S, E[:, 0], X[E[:, 1]])
+        np.add.at(S, E[:, 1], X[E[:, 0]])
+        return S / deg
+
+    def al_cuerpo(P):
+        d = np.zeros(n)
+        for i in idx:
+            pt = Vector(P[i])
+            d[i] = min(arm_tree.find_nearest(pt)[3], torso_tree.find_nearest(pt)[3])
+        return d
+
+    P = V.copy()
+    for _ in range(pasadas):
+        S = P.copy()
+        for _ in range(vueltas):
+            S += 0.5 * (vecinos(S) - S)
+            S -= 0.53 * (vecinos(S) - S)
+        hunde = al_cuerpo(S) - al_cuerpo(P)         # cuánto más cerca del cuerpo está el vértice que la tela alisada
+        k = np.where(hunde > hondo * s, 1.0 - hondo * s / np.maximum(hunde, 1e-9), 0.0) * peso
+        P += k[:, None] * (S - P)
+    P = V + move_together(V, P - V, np.asarray(clase, float), s)
+    mv = np.linalg.norm(P - V, axis=1) / s * 100.0
+    for v, c in zip(me.vertices, P):
+        v.co = c
+    me.update()
+    tocados = mv > 0.05
+    return tocados, (int(tocados.sum()), round(float(mv.max()), 2), round(float(np.median(mv[tocados])) if tocados.any() else 0.0, 2))
 
 
 def bake_shade(objs, extra, reach, rays=28, posed=None):
@@ -880,6 +1153,10 @@ def export_makeup(sc, arm, body, pieces, info, datos, tapa, desde):
     Tb = np.array([lt.vertices[:] for lt in busto.data.loop_triangles])
     Vt, Tall, _Tt, _ia, _dm, _to, _fu = body_trees(body)      # el cuerpo del modelo con esqueleto (sin pelo), en px del juego
     body_tree = BVHTree.FromPolygons([tuple(v) for v in s * Vt + tr], [tuple(int(i) for i in tri) for tri in Tall])
+    if CFG.get("plancha"):      # (prendas con mangas: la tela atrapada entre el brazo y el torso; ver iron_armpits)
+        es_brazo = _ia[Tall].all(axis=1)
+        arm_tree = BVHTree.FromPolygons([tuple(v) for v in s * Vt + tr], [tuple(int(i) for i in tri) for tri in Tall[es_brazo]])
+        torso_tree = BVHTree.FromPolygons([tuple(v) for v in s * Vt + tr], [tuple(int(i) for i in tri) for tri in Tall[~es_brazo]])
     dg = bpy.context.evaluated_depsgraph_get()
     made = []
     for name, o in pieces.items():
@@ -895,7 +1172,25 @@ def export_makeup(sc, arm, body, pieces, info, datos, tapa, desde):
             bpy.ops.object.modifier_apply(modifier=dm.name)
             print(f"   {st.name}: {len(st.data.polygons)} caras")
         else:
-            print(f"   {st.name}: caras que no se ven desde ningún lado (sacadas, quedan):", drop_hidden(me, body_tree, 1.5 * s))
+            zona = None
+            if CFG.get("plancha"):
+                piso = None if desde is None else desde * s + tr[2]
+                sigue = None        # cuánto sigue cada vértice a los huesos del brazo (la manga)
+                if len(o.data.vertices) == len(me.vertices):
+                    gr = {g.index for g in o.vertex_groups if "Arm" in g.name or "Hand" in g.name}
+                    sigue = np.array([sum(e.weight for e in v.groups if e.group in gr) for v in o.data.vertices])
+                zona, cuanto = iron_armpits(me, arm_tree, torso_tree, s, brazo=sigue, floor=piso,
+                                            **(CFG["plancha"] if isinstance(CFG["plancha"], dict) else {}))
+                print(f"   {st.name}: tela atrapada entre el brazo y el torso, planchada (vértices, cm que se movió el que más y la mediana):",
+                      cuanto, "· con los pesos de la manga" if sigue is not None else "· sin pesos: la manga, por cercanía")
+                if sigue is not None:       # los surcos de las mangas (ver fill_grooves)
+                    en_manga = np.clip((sigue - 0.3) / 0.3, 0.0, 1.0)
+                    if piso is not None:
+                        en_manga *= np.clip((np.array([v.co[2] for v in me.vertices]) - piso) / (0.03 * s), 0.0, 1.0)
+                    _surcos, cuanto = fill_grooves(me, arm_tree, torso_tree, s, en_manga, sigue)
+                    print(f"   {st.name}: surcos de las mangas rellenados (vértices, cm que se movió el que más y la mediana):", cuanto)
+            print(f"   {st.name}: caras que no se ven desde ningún lado (sacadas, quedan):",
+                  drop_hidden(me, body_tree, 1.5 * s))
     bake_shade(made, (Vb, Tb), 0.10 * s)
     # la sombra que la ropa le hace al cuerpo (por vértice del modelo del juego; va en el canal verde de la máscara)
     occl = []
@@ -909,7 +1204,9 @@ def export_makeup(sc, arm, body, pieces, info, datos, tapa, desde):
         np.maximum.at(hv, np.array([l.vertex_index for l in busto.data.loops]), red)
         red = hv
     Nb = np.array([v.normal[:] for v in busto.data.vertices])
-    shade = cloth_shadow(Vb, Nb, occl, 0.12 * s, edges=np.array([e.vertices[:] for e in busto.data.edges]), skip=red > 0.5)
+    prueba = bool(os.environ.get("ROPA_MAQ_PRUEBA"))      # (solo la prenda, a otro archivo; no toca lo del juego)
+    shade = None if prueba else cloth_shadow(Vb, Nb, occl, 0.12 * s, edges=np.array([e.vertices[:] for e in busto.data.edges]),
+                                             skip=red > 0.5)
     # (el material del juego usa el color y el relieve: el mapa de metal y aspereza no se exporta. Godot guarda cada
     # textura de un .glb aparte, y cargada en el celular ocupa 20 MB de memoria)
     for o in made:
@@ -924,7 +1221,7 @@ def export_makeup(sc, arm, body, pieces, info, datos, tapa, desde):
     for o in made:
         o.select_set(True)
     bpy.context.view_layer.objects.active = made[0]
-    out = D / f"maq_{LOOK}.glb"
+    out = D / (f"maq_{LOOK}_prueba.glb" if prueba else f"maq_{LOOK}.glb")
     bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", use_selection=True, export_apply=True,
                               export_image_format="JPEG", export_jpeg_quality=94, export_materials="EXPORT",
                               export_animations=False, export_skins=False, export_vertex_color="ACTIVE")
@@ -932,6 +1229,9 @@ def export_makeup(sc, arm, body, pieces, info, datos, tapa, desde):
         o.data.calc_loop_triangles()
     print(f"exportado: {out.name} {out.stat().st_size / 1e6:.2f} MB; piezas: {[o.name for o in made]}; "
           f"triángulos: {sum(len(o.data.loop_triangles) for o in made)}")
+    if prueba:
+        print("listo (prueba: sin la máscara)")
+        return
     # la máscara: el modelo del juego, traído al espacio del esqueleto, con el hueso de cada vértice
     busto.matrix_world = M.inverted()
     bpy.context.view_layer.update()

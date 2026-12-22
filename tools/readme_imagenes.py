@@ -15,7 +15,8 @@ Carrera. Las capturas se sacan antes con el juego, de a una y en 20:9 (--resolut
     puzzle_juego   --scene=puzzle --level=2 --autoplay=7 --imagen=tiny_sirena (7)
     puzzle_final   --scene=puzzle --level=1 --autoplay=30                    (14)
     maq_elegir     --scene=makeup --elegir                                   (6)
-    maq_guia       --scene=makeup --tiny=lucy --autoplay=9                   (10)
+    maq_guia       --scene=makeup --tiny=lucy --autoplay=14                  (16; desde el 22/12/2026: el piloto que
+                   pinta de a poco y tiñe por mechones; antes, --autoplay=9 con espera 10)
     maq_libre      --scene=makeup --look=color --autoplay=4 --accesorio=vincha (13)
     maq_cuerpo     --scene=makeup --look=adventure --grupo=ropa              (7)
     car_selector   --scene=carrera                                           (8)
