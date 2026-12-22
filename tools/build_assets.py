@@ -1896,7 +1896,9 @@ def carrera() -> None:
     <id>_mascara.png (qué parte del cuerpo queda escondida en el calzado y no se dibuja) y, si la lleva, la textura
     del cuerpo de ese look (cuerpo_<nombre>.jpg, de art_source/ropa3d/textura_<nombre>.png). skins.json dice el
     orden, la textura, si hay máscara y cuánto la levanta el calzado ("alza", m). Las miniaturas (<id>_mini.png) las
-    saca el juego mismo: `--scene=carrera --skin=<id> --mini=<ruta>`."""
+    saca el juego mismo: `--scene=carrera --skin=<id> --mini=<ruta>`. Además, si existe, <id>_sombra.glb: la malla
+    liviana con la que el conjunto hace sombra (de art_source/ropa3d/<id>/sombra_<id>.glb, que arma
+    tools/tiny3d/sombra_silueta.py)."""
     out = OUT / "models" / "tiny_carrera"
     (out / "skins").mkdir(parents=True, exist_ok=True)
     glb = out / "tiny_carrera.glb"
@@ -1912,6 +1914,12 @@ def carrera() -> None:
         if fresh_glb(d / f"skin_{sid}.glb", dst):
             print("carrera: skin nueva o cambiada:", sid, "(importar, correr esto otra vez e importar de nuevo)")
         light_glb_import(dst, tangents=True, lods=True)
+        som = d / f"sombra_{sid}.glb"       # la silueta de su sombra (tools/tiny3d/sombra_silueta.py): una malla liviana
+        if som.exists():
+            dst2 = out / "skins" / f"{sid}_sombra.glb"
+            if not dst2.exists() or dst2.read_bytes() != som.read_bytes():
+                shutil.copy2(som, dst2)
+            light_glb_import(dst2)          # (sin niveles de detalle: ya es liviana; la primera vez, importar y correr esto otra vez)
         if info["mascara"]:
             mask = out / "skins" / f"{sid}_mascara.png"
             Image.open(d / f"skin_{sid}_mascara.png").convert("RGB").save(mask, optimize=True)

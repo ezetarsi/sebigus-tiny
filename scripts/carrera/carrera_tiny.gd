@@ -91,9 +91,14 @@ var _estela: CPUParticles3D               ## las estrellitas que deja atrás cua
 ## La silueta de la sombra (desde el 21/12/2026). Con el sol prendido, la sombra de Tiny ya no la hacen sus mallas:
 ## eran unos 450 mil triángulos que había que dibujar otra vez en cada cuadro, y en el celular las sombras eran lo
 ## que frenaba (medido ese día en el Parque: 25 ms por cuadro con sombras, 17,8 sin). La hace una silueta liviana,
-## de cápsulas y bolas atadas a sus huesos (unos 2 mil triángulos), que solo se dibuja en la sombra. Con el filtro
-## suave la sombra se ve igual de bien: una nena con su melena, sus brazos y sus piernas, que se mueve con ella.
-## Medidas en cm del esqueleto. Prueba: --sin=silueta (la sombra de sus mallas, como hasta la 0.27.0).
+## que solo se dibuja en la sombra. **Desde el 22/12/2026 es una malla propia de cada conjunto** (skins/<id>_sombra.glb,
+## de tools/tiny3d/sombra_silueta.py: el cuerpo, el pelo, las prendas y el calzado alivianados, de 7 a 25 mil
+## triángulos, con sus pesos): se cuelga del esqueleto del conjunto y lo sigue, con la pollera y el pelo en
+## movimiento. Antes era un muñeco de cápsulas y bolas atadas a los huesos (2 mil triángulos), y se notaba: sin
+## pollera, sin el vuelo del vestido, sin las ondas del pelo (Ezequiel, 22/12/2026: "Mejorar silueta de sombra de
+## Tiny"). Las cápsulas (SILUETA, medidas en cm del esqueleto) quedan para un conjunto que no traiga su malla.
+## Pruebas: --sin=silueta (la sombra de sus mallas enteras, como hasta la 0.27.0) y --sin=liviana (las cápsulas, como
+## hasta la 0.28.5).
 const SILUETA := [  # [hueso, hasta qué hueso, radio]
 	["LeftUpLeg", "LeftLeg", 7.2], ["LeftLeg", "LeftFoot", 5.2], ["LeftFoot", "LeftToeBase", 4.6],
 	["RightUpLeg", "RightLeg", 7.2], ["RightLeg", "RightFoot", 5.2], ["RightFoot", "RightToeBase", 4.6],
@@ -220,8 +225,9 @@ func _con_silueta() -> bool:
 	return not ("silueta" in String(Game.args.get("sin", "")))
 
 
-## Arma la silueta de la sombra sobre ese esqueleto (el que manda: el del conjunto puesto). Ver SILUETA.
-func _armar_silueta(esq: Skeleton3D) -> void:
+## Arma la silueta de la sombra sobre ese esqueleto (el que manda: el del conjunto puesto): la malla de sombra del
+## conjunto si la trae y, si no, las cápsulas. Ver SILUETA.
+func _armar_silueta(esq: Skeleton3D, id := "") -> void:
 	for s in _silueta:
 		if is_instance_valid(s):
 			s.free()
@@ -230,6 +236,24 @@ func _armar_silueta(esq: Skeleton3D) -> void:
 		return
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ruta := SKINS + id + "_sombra.glb"
+	if id != "" and ResourceLoader.exists(ruta) and not ("liviana" in String(Game.args.get("sin", ""))):
+		# la malla de sombra del conjunto: se cuelga de su esqueleto por el nombre de cada hueso, como el cuerpo y el pelo
+		var escena := (_res(ruta) as PackedScene).instantiate()
+		var m := escena.find_child("sombra*", true, false) as MeshInstance3D
+		if m != null:
+			m.owner = null
+			m.get_parent().remove_child(m)
+			esq.add_child(m)
+			m.skeleton = NodePath("..")
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			m.set_meta("silueta", true)
+			m.visible = _sombra_real and _con_silueta()
+			_silueta.append(m)
+		escena.free()
+		if m != null:
+			return
 	var piezas: Array = []  # [hueso, malla, dónde (en el hueso)]
 	for t: Array in SILUETA:
 		var a := esq.find_bone(String(t[0]))
@@ -314,6 +338,8 @@ static func rutas_conjunto(datos: Dictionary, id: String) -> Array[String]:
 		out.append(SKINS + "cuerpo_%s.jpg" % String(info.cuerpo))
 	if bool(info.get("mascara", false)):
 		out.append(SKINS + id + "_mascara.png")
+	if ResourceLoader.exists(SKINS + id + "_sombra.glb"):  # (la silueta de su sombra: ver _armar_silueta)
+		out.append(SKINS + id + "_sombra.glb")
 	return out
 
 
@@ -466,7 +492,7 @@ func vestir(id: String) -> void:
 	anim = manda
 	skin = id
 	_esq = esq
-	_armar_silueta(esq)  # (la silueta de la sombra va en el esqueleto que manda)
+	_armar_silueta(esq, id)  # (la silueta de la sombra va en el esqueleto que manda)
 	quieta()
 
 
