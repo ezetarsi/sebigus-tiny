@@ -592,6 +592,7 @@ func _build_level_panel(conjunto: String) -> void:
 			if ResourceLoader.exists(mini):
 				carta.imagen = load(mini)
 			carta.elegida = id == conjunto
+			carta.candado = Premium.bloqueado("conjunto", id)
 			# (con más de cuatro, la que asoma cortada avisa que la fila se desliza)
 			carta.custom_minimum_size = Vector2((ANCHO_NIVELES - 36.0) / 4.0 if lista.size() <= 4 else 190.0, 360)
 			carta.tocada.connect(_elegir_skin)
@@ -649,6 +650,12 @@ func _mostrar_carta() -> void:
 
 
 func _elegir_skin(id: String) -> void:
+	if Premium.bloqueado("conjunto", id):  # con candado: se abre el cartel del pase (y, si se compra, se abren todos)
+		Sfx.play("pop")
+		Premium.ofrecer(self, func(_compro: bool) -> void:
+			for c in _cartas:
+				c.candado = Premium.bloqueado("conjunto", c.id))
+		return
 	if id == (tiny.pedida if tiny.pedida != "" else tiny.skin):
 		return
 	Sfx.play("pop")
@@ -773,6 +780,7 @@ func _build_fin_panel() -> void:
 	premio.mouse_filter = MOUSE_FILTER_IGNORE
 	premio.size = Vector2(96, 96)
 	premio.position = Vector2(190 - 66, -30)
+	premio.name = "Premio"
 	fin_seguir.add_child(premio)
 	var again := IconButton.make("replay", UI.TURQ, 190)
 	again.pressed.connect(func() -> void: start_level(LEVELS.size() if libre else level))
@@ -1292,7 +1300,12 @@ func _mostrar_fin() -> void:
 	fin_record.text = str(maxi(puntos, int(antes.puntos)))
 	fin_corona.festejar(supera)
 	fin_sigue.visible = llego and not libre and level < LEVELS.size() - 1
-	fin_seguir.visible = not llego and not _siguio and Anuncios.hay()
+	# Seguir: con el premium, gratis (un corazón, sin anuncio); si no, mirando un anuncio, si hay uno listo.
+	var gratis := Premium.tiene()
+	fin_seguir.visible = not llego and not _siguio and (gratis or Anuncios.hay())
+	fin_seguir.icon_id = "lista" if gratis else "video"
+	fin_seguir.get_node("Premio").visible = not gratis
+	fin_seguir.queue_redraw()
 	fin_panel.visible = true
 	var card: Control = fin_panel.get_node("Tarjeta")
 	card.pivot_offset = card.size / 2.0
@@ -1312,7 +1325,7 @@ func _mostrar_fin() -> void:
 		print("carrera: ", "modo libre, %d puestos" % vuelta if libre else "nivel %d" % level, " · ", "llegó" if llego else "sin vidas a los %d m" % int(dist), " · moneditas ", monedas, " de ",
 			mundo.total_monedas, " (", mundo.total_dificiles, " difíciles, ", mundo.total_trampas, " tramposas) · choques ", choques,
 			" · vidas ", vidas, " · puntos ", puntos, " de ", int(ideal), " · estrellas ", estrellas, " · récord ", fin_record.text,
-			" · se ofrece seguir con un anuncio" if fin_seguir.visible else "")
+			(" · se ofrece seguir gratis (premium)" if gratis else " · se ofrece seguir con un anuncio") if fin_seguir.visible else "")
 	if fin_seguir.visible and Game.args.has("seguir"):  # prueba: toca el botón de seguir, con un toque de verdad
 		_probar_seguir()
 
@@ -1320,6 +1333,9 @@ func _mostrar_fin() -> void:
 ## Se tocó "mirar un anuncio y seguir": se muestra el anuncio y, si se lo miró entero, se retoma la carrera.
 func _pedir_seguir() -> void:
 	if _viendo or _siguio or estado != Estado.FIN or llego:
+		return
+	if Premium.tiene():  # con el premium se sigue sin mirar nada (Ezequiel, 22/12/2026)
+		_seguir()
 		return
 	_viendo = true
 	Anuncios.ver(self, _volvio_del_anuncio)
@@ -2004,6 +2020,11 @@ class SkinCarta extends Control:
 			elegida = v
 			queue_redraw()
 
+	var candado := false:  ## premium que todavía no se tiene
+		set(v):
+			candado = v
+			queue_redraw()
+
 	var _desde := Vector2.INF  ## dónde se apoyó el dedo (deslizar la fila no cuenta como tocar la tarjeta)
 
 	func _init() -> void:
@@ -2025,6 +2046,8 @@ class SkinCarta extends Control:
 			var ancho := alto * r.size.x / r.size.y
 			draw_texture_rect_region(imagen, r.grow(-10.0),
 				Rect2((imagen.get_width() - ancho) / 2.0, imagen.get_height() - alto, ancho, alto))
+		if candado:
+			UI.draw_pieza(self, "candado", Vector2(r.end.x - 46.0, r.position.y + 50.0), 92.0)
 
 
 ## El "x2" de los rollers: lo que se junta vale doble mientras el aro tenga color (se va vaciando: sin números ni

@@ -109,3 +109,18 @@ que cambiar, antes de subirla:
 | Clasificación de contenido | Los jugadores no se comunican | Se revisa: las tablas muestran el nombre de Play Games de otros jugadores |
 
 Play recomienda avisarles a quienes ya juegan cuando una app empieza a usar anuncios.
+
+### Lo que cambia cuando entre la compra (Tiny Premium)
+
+Decidido el 22/12/2026: una compra única dentro de la app destraba todo lo premium, lo de hoy y lo que se sume. Con
+la primera versión que traiga la tienda de verdad hay que cambiar, antes de subirla:
+
+| Qué | Hoy | Con la compra |
+|---|---|---|
+| Compras en la app | No tiene | Sí: un producto único, que no se gasta (`tiny_premium`), creado en Play Console con su precio |
+| Perfil de pagos | No hace falta | Lo carga Sebigus (datos fiscales y bancarios); sin él no se puede crear el producto |
+| Descripción completa | Dice "sin compras" | Sacarlo, y decir qué es gratis y qué trae la compra |
+| Permisos | Los de la biblioteca de anuncios | La biblioteca de facturación suma el suyo (`com.android.vending.BILLING`) |
+| Quienes ya juegan | No aplica (sin publicar) | Si el juego ya estuviera publicado: Google pide avisarles que se empieza a usar compras |
+
+La compra siempre pasa antes por una pantalla para grandes, y el cartel muestra el precio que da la tienda.

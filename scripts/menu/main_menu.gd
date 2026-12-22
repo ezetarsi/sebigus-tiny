@@ -23,6 +23,9 @@ var _records: RecordsPanel
 ## El trofeo (abre "mis récords"): no está en el diseño de Diseño; va al lado del engranaje, del mismo tamaño, con las
 ## piezas de la interfaz (px del diseño).
 const TROFEO := {"x": 1255, "y": 108, "w": 250, "h": 250}
+## La corona (abre el cartel del pase premium: ver Premium): al lado de la casita, como el trofeo del engranaje. Solo
+## aparece si hay tienda (o si ya se compró).
+const CORONA := {"x": 405, "y": 108, "w": 250, "h": 250}
 var _shake := {}  ## botón -> segundos que le quedan de "temblor" (la Carrera todavía no está)
 ## Las previews de los juegos (desde el 22/12/2026; Ezequiel: "Mejorar menus (sobre todo el principal) que tengan
 ## previews de los juegos" y, a mi pregunta de cómo: "Videos cortos"). Cada tarjeta muestra adentro un video corto del
@@ -60,6 +63,7 @@ func _ready() -> void:
 	_round_button("boton_casa", "casa")
 	_round_button("boton_ajustes", "engranaje")
 	_trofeo_button()
+	_corona_button()
 	_settings = _settings_panel()
 	_settings.add_to_group("cierra_con_atras")  # el Atrás de Android cierra los ajustes (ver Game)
 	add_child(_settings)
@@ -201,6 +205,17 @@ func _trofeo_button() -> void:
 	add_child(b)
 	_anim.append({"node": b, "r": TROFEO, "motion": "boton", "phase": randf() * TAU})
 	b.pressed.connect(func() -> void: _records.open())
+
+
+func _corona_button() -> void:
+	if not (Premium.hay_tienda() or Premium.tiene()):
+		return
+	var b := IconButton.make("corona", UI.YELLOW, 0.0)
+	add_child(b)
+	_anim.append({"node": b, "r": CORONA, "motion": "boton", "phase": randf() * TAU})
+	b.pressed.connect(func() -> void: Premium.ofrecer(self))
+	if "abre" in String(Game.args.get("premium", "")):  # prueba: abre el cartel del pase
+		get_tree().create_timer(1.0).timeout.connect(func() -> void: Premium.ofrecer(self))
 
 
 func _tocar_trofeo() -> void:

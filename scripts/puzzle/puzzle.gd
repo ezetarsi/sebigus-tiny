@@ -121,10 +121,17 @@ func _build_pick_panel() -> void:
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
-	for ruta: String in UI.list_images("res://assets/puzzle"):
+	# (lo premium que todavía no se tiene va al final, con su candado: ver Premium)
+	var rutas := Array(UI.list_images("res://assets/puzzle")).filter(func(r: String) -> bool:
+		return Premium.se_ofrece("puzzle", r.get_file().get_basename()))
+	var libres := rutas.filter(func(r: String) -> bool: return not Premium.bloqueado("puzzle", r.get_file().get_basename()))
+	var con_candado := rutas.filter(func(r: String) -> bool: return Premium.bloqueado("puzzle", r.get_file().get_basename()))
+	for ruta: String in libres + con_candado:
 		var c := Carta.new()
 		var mini := "res://assets/puzzle_mini/" + ruta.get_file()
 		c.tex = load(mini if ResourceLoader.exists(mini) else ruta)
+		c.id = ruta.get_file().get_basename()
+		c.candado = Premium.bloqueado("puzzle", c.id)
 		c.pressed.connect(_elegida.bind(ruta))
 		grid.add_child(c)
 		_cartas.append(c)
@@ -146,6 +153,11 @@ func _elegir_imagen(i: int) -> void:
 
 
 func _elegida(ruta: String) -> void:
+	if ruta != "" and Premium.bloqueado("puzzle", ruta.get_file().get_basename()):
+		Premium.ofrecer(self, func(_compro: bool) -> void:  # con candado: el cartel del pase
+			for c in _cartas:
+				c.candado = c.id != "" and Premium.bloqueado("puzzle", c.id))
+		return
 	pick_panel.close()
 	start_level(level, ruta)
 
@@ -197,7 +209,8 @@ func start_level(i: int, ruta := "") -> void:
 ## La ilustración que toca: la próxima de la bolsa (que se vuelve a llenar, mezclada, cuando se vacía; la primera de
 ## una vuelta nunca es la última de la anterior). Para las pruebas, --imagen=<parte del nombre> pide una.
 func _next_image() -> String:
-	var all := Array(UI.list_images("res://assets/puzzle"))
+	var all := Array(UI.list_images("res://assets/puzzle")).filter(func(f: String) -> bool:
+		return not Premium.bloqueado("puzzle", f.get_file().get_basename()))  # (la que toque nunca es una con candado)
 	var pedida := String(Game.args.get("imagen", ""))
 	if pedida != "":
 		for f: String in all:
@@ -499,6 +512,11 @@ class Final extends Control:
 ## Una carta del menú de ilustraciones: una fichita blanca con la miniatura (o un signo de pregunta: la que toque).
 class Carta extends Button:
 	var tex: Texture2D
+	var id := ""           ## qué ilustración es ("" = la que toque)
+	var candado := false:  ## premium que todavía no se tiene
+		set(v):
+			candado = v
+			queue_redraw()
 
 	func _init() -> void:
 		flat = true
@@ -519,6 +537,8 @@ class Carta extends Button:
 		draw_style_box(UI.ficha("blanco" if tex != null else "lila", tinte, true), Rect2(Vector2.ZERO, size))
 		if tex != null:
 			draw_texture_rect(tex, Rect2(Vector2(12, 12), size - Vector2(24, 24)), false, tinte)
+			if candado:
+				UI.draw_pieza(self, "candado", Vector2(size.x - 46.0, 48.0), 88.0)
 		else:
 			var font := get_theme_default_font()
 			draw_string_outline(font, Vector2(0, size.y / 2.0 + 50.0), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 150, 18, UI.tono(UI.LILAC))

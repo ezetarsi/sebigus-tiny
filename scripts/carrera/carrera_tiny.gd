@@ -307,7 +307,8 @@ func conjunto_para(guardado: String, prueba := "") -> String:
 
 ## Los conjuntos que se ofrecen, a partir del contenido de skins.json (lo usa también el festejo, antes de armarla).
 static func ofrecidos(datos: Dictionary) -> Array:
-	return (datos.get("orden", []) as Array).filter(func(id: String) -> bool: return id not in NUNCA)
+	return (datos.get("orden", []) as Array).filter(func(id: String) -> bool:
+		return id not in NUNCA and Premium.se_ofrece("conjunto", id))
 
 
 ## Con cuál se la viste: el que piden las pruebas (`prueba`, de --skin=<id>: cualquiera que exista, también el de
@@ -316,7 +317,8 @@ static func ofrecidos(datos: Dictionary) -> Array:
 static func elegido(datos: Dictionary, guardado: String, prueba := "") -> String:
 	if prueba != "" and (datos.get("skins", {}) as Dictionary).has(prueba):
 		return prueba
-	var lista := ofrecidos(datos)
+	# (de los que se ofrecen, los que se pueden usar: uno premium que no se tiene va con candado)
+	var lista := ofrecidos(datos).filter(func(id: String) -> bool: return not Premium.bloqueado("conjunto", id))
 	if guardado in lista:
 		return guardado
 	return String(lista[0]) if not lista.is_empty() else ""

@@ -377,6 +377,12 @@ def iconos():
     t.rect(-0.96, -0.7, 0.96, 0.7, 0.26)
     t.poly([(-0.27, -0.4), (0.46, 0.0), (-0.27, 0.4)], fill=0)
     out["video"] = t.listo(1.2)
+    t = Trazo()   # corona: el pase premium (22/12/2026)
+    t.poly([(-0.86, 0.42), (-0.92, -0.46), (-0.44, 0.0), (0.0, -0.74), (0.44, 0.0), (0.92, -0.46), (0.86, 0.42)])
+    for x, y in ((-0.92, -0.46), (0.0, -0.74), (0.92, -0.46)):
+        t.disco(x, y, 0.15)
+    t.rect(-0.86, 0.56, 0.86, 0.86, 0.1)
+    out["corona"] = t.listo(1.2)
     out.update(iconos_maquillaje())
     for nombre, im in out.items():
         guardar(im, f"icono_{nombre}.png")
@@ -712,6 +718,19 @@ def caramelos():
     d.ellipse([S(c - 49), S(c - 70), S(c - 29), S(c - 50)], fill=255)
     ban = over(caramelo(redondeada(palo, 1.5), hexc("c9b6ee"), hexc("8f72cc"), blanco=3.5, ancho_borde=2.0, mate=True), ban)
     out["bandera"] = ban
+    # el candado: lo premium que todavía no se tiene (22/12/2026). De oro, con el asa lila y un corazón de cerradura.
+    asa = mascara(L, L)
+    d = ImageDraw.Draw(asa)
+    d.arc([S(c - 31), S(c - 64), S(c + 31), S(c - 2)], 180, 360, fill=255, width=S(15))
+    for x in (c - 23.5, c + 23.5):
+        d.line([(S(x), S(c - 34)), (S(x), S(c - 2))], fill=255, width=S(15))
+    cand = caramelo(redondeada(asa, 1.0), hexc("e4d6fb"), hexc("a98be0"), hexc("cdb8ef"), blanco=3.5, ancho_borde=2.5,
+                    mate=True)
+    cuerpo = mascara(L, L)
+    ImageDraw.Draw(cuerpo).rounded_rectangle([S(c - 47), S(c - 14), S(c + 47), S(c + 60)], S(17), fill=255)
+    cand = over(cand, caramelo(cuerpo, AMARILLO, NARANJA, hexc("ffc21f"), blanco=3.5))
+    cand = over(cand, caramelo(forma(L, corazon_pts(c, c + 21, 19), 1.5), ROSA, ROSA_OSC, sombra=0, ancho_borde=1.5))
+    out["candado"] = cand
     grandes = {}
     for nombre, im in out.items():
         if nombre.startswith("estrella"):   # las tres estrellas del final de la Carrera van grandes (hasta 290 px)
