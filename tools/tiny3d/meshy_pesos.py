@@ -312,15 +312,33 @@ def close_cycle(act, blend: int = 7) -> float:
 # que empuja, hasta el máximo; los dos pies con el mismo recorrido, aunque el movimiento venga desparejo), y reemplaza
 # a `ancho` y a la parte de costado de `zancada`; `empuje` es qué parte de lo que el pie deja de abrirse pasa a ir
 # hacia atrás (el empujón sale en diagonal hacia atrás en vez de hacia el costado, y la pierna se sigue estirando).
+# `braceo` (22/12/2026, Ezequiel: "Mueve los brazos muy rápido como si estuviera corriendo, debería balancearlos de
+# otra manera, buscá referencias en internet"). Medido: con `vaiven` y `codo` los brazos iban con el codo doblado a
+# unos 90 grados todo el ciclo y el brazo de arriba bombeando de 0 a 120 grados hacia atrás: el braceo de correr. El de
+# una patinadora de velocidad (columnas de Bill Begg y de Helen Havam en inlineplanet.com) es un péndulo largo y
+# suelto desde el hombro, brazo y pierna contrarios: atrás el brazo se estira hasta quedar casi paralelo al piso (unos
+# 45 grados detrás de la línea de la espalda); al volver la mano roza la cadera, el codo se dobla y la mano sube
+# cruzando hasta la altura de la cara, del otro lado de la nariz, con el codo cerca del cuerpo; sin girar los hombros.
+# Con `braceo` los brazos ya no salen del movimiento que vino (reemplaza a `cuelga`, `vaiven` y `codo`): se arman
+# enteros, en el espacio del mundo y al compás de las piernas (el primer armónico de qué pie va más atrás: cada brazo
+# llega atrás cuando llega atrás la pierna contraria), los dos iguales y a medio ciclo uno del otro. Sus valores, en
+# grados: `atras` y `adelante`, hasta dónde va el brazo de arriba (0 = colgando derecho); `codo`, la flexión del codo
+# atrás y adelante, que empieza a doblarse recién a `dobla` del recorrido (0 atrás, 1 adelante); `gira`, cuánto gira
+# el brazo hacia adentro al llegar adelante (lleva la mano a la línea del medio); `abre`, cuánto se separa del cuerpo
+# atrás, al pasar junto a la cadera (a mitad del recorrido: abierto, la mano pasa por afuera de una pollera) y
+# adelante (el codo cerca del cuerpo). La muñeca va derecha. Como el juego se ve de atrás y de arriba, el brazo de atrás
+# va bien abierto: estirado derecho hacia la cámara casi no se vería.
 POSTURA = {"patina": {"baja": 0.14, "atras": 0.05, "pelvis": 8.0, "lomo": (6.0, 7.0, 7.0), "mira": 10.0,
                       "cuelga": 0.8, "vaiven": 2.4, "codo": (18.0, 70.0), "ancho": 1.05, "zancada": 1.35,
-                      "abre": (0.07, 0.34), "empuje": 0.35}}
+                      "abre": (0.07, 0.34), "empuje": 0.35,
+                      "braceo": {"atras": 85.0, "adelante": 58.0, "codo": (12.0, 80.0), "dobla": 0.45,
+                                 "gira": 40.0, "abre": (24.0, 18.0, -2.0)}}}
 
 
 def race_pose(sc, arm, act, cfg) -> dict:
     """Le da postura de carrera a una acción (ver POSTURA), cuadro por cuadro y en el espacio del mundo: la cadera baja
-    y se inclina, la columna se echa hacia adelante, la cabeza sigue mirando al frente, los brazos cuelgan y bombean
-    con el codo flexionado, y las piernas se vuelven a calcular (dos huesos, por el teorema del coseno, con la
+    y se inclina, la columna se echa hacia adelante, la cabeza sigue mirando al frente, los brazos bracean (con
+    `braceo`, armados enteros como los de una patinadora; sin él, cuelgan y bombean con el codo flexionado), y las piernas se vuelven a calcular (dos huesos, por el teorema del coseno, con la
     rodilla hacia donde apuntaba) para que cada pie quede donde estaba, con su misma orientación: el patín pisa
     igual y la rodilla se dobla más. Si la acción era un ciclo cerrado, lo sigue siendo (cada cuadro sale solo de su
     pose). Devuelve cuánto se dobla la rodilla más cerrada, antes y después (grados), y la inclinación total."""
@@ -370,12 +388,52 @@ def race_pose(sc, arm, act, cfg) -> dict:
             sg = 1.0 if sum(ds) >= 0.0 else -1.0
             lat[s] = (sg, min(sg * d for d in ds), max(sg * d for d in ds))
     sep = [0.0, 0.0]                    # lo más que se separan los pies, antes y después
+    brc, brazo, compas = cfg.get("braceo"), {}, 0.0
+    if brc:         # el braceo armado entero (ver POSTURA): cada brazo colgando derecho, y el compás de las piernas
+        abajo = Vector((0.0, 0.0, -1.0))
+        n_ciclo = len(ciclo)
+        atras_izq = [pos(cur[f, "LeftFoot"]).y - pos(cur[f, "RightFoot"]).y for f in ciclo]     # (+y es hacia atrás)
+        compas = math.atan2(-sum(g * math.sin(2.0 * math.pi * i / n_ciclo) for i, g in enumerate(atras_izq)),
+                            sum(g * math.cos(2.0 * math.pi * i / n_ciclo) for i, g in enumerate(atras_izq)))
+        neutro = {}
+        for s in ("Left", "Right"):
+            sh, el, wr = (pos(mw @ rest[s + b]) for b in ("Arm", "ForeArm", "Hand"))
+            neutro[s] = ((el - sh).normalized().rotation_difference(abajo).to_matrix(),
+                         (wr - el).normalized().rotation_difference(abajo).to_matrix(),
+                         el - sh, 1.0 if sh.x >= 0.0 else -1.0)
+
+        def giro(eje, grados, prueba, quiero):      # gira alrededor de `eje` hacia donde lleva `prueba` a `quiero`
+            if (Matrix.Rotation(math.radians(1.0), 3, eje) @ prueba).dot(quiero) < 0.0:
+                grados = -grados
+            return Matrix.Rotation(math.radians(grados), 3, eje)
+
+        def suave(v):
+            v = min(max(v, 0.0), 1.0)
+            return v * v * (3.0 - 2.0 * v)
+
+        def bracea(s, i, hombro):       # el brazo de arriba y el antebrazo en el cuadro i del ciclo (en el mundo)
+            r0, r1, d0, sg = neutro[s]
+            c = math.cos(2.0 * math.pi * i / n_ciclo + compas)      # 1 = el pie izquierdo atrás del todo
+            u = 0.5 + 0.5 * (c if s == "Left" else -c)              # 0 = el brazo atrás del todo, 1 = adelante
+            th = -brc["atras"] + (brc["adelante"] + brc["atras"]) * u
+            fl = brc["codo"][0] + (brc["codo"][1] - brc["codo"][0]) * suave((u - brc["dobla"]) / (1.0 - brc["dobla"]))
+            ab = brc["abre"]
+            ab = ab[0] + (ab[1] - ab[0]) * u / 0.5 if u < 0.5 else ab[1] + (ab[2] - ab[1]) * suave((u - 0.5) / 0.5)
+            r = (giro(lado, th, abajo, frente) @ giro(Vector((0.0, 1.0, 0.0)), ab, abajo, lado * sg)
+                 @ giro(Vector((0.0, 0.0, 1.0)), brc["gira"] * suave((u - 0.5) / 0.5), frente, lado * -sg))
+            arriba = r @ r0
+            abajo_ = r @ giro(lado, fl, abajo, frente) @ r1
+            return (Matrix.Translation(hombro) @ (arriba @ (mw @ rest[s + "Arm"]).to_3x3()).to_4x4(),
+                    Matrix.Translation(hombro + arriba @ d0) @ (abajo_ @ (mw @ rest[s + "ForeArm"]).to_3x3()).to_4x4())
+
     lomo = dict(zip(("Spine02", "Spine01", "Spine"), cfg["lomo"]))
     total = cfg["pelvis"] + sum(cfg["lomo"])
     vuelve = total - cfg["mira"]        # lo que devuelven el cuello y la cabeza
     tocados = {"Hips", "Spine02", "Spine01", "Spine", "neck", "Head"}
     for s in ("Left", "Right"):
         tocados |= {s + "Arm", s + "ForeArm", s + "UpLeg", s + "Leg", s + "Foot"}
+        if brc:
+            tocados.add(s + "Hand")
     last, antes, ahora = {}, 180.0, 180.0
     for f in frames:
         new = {}
@@ -397,6 +455,12 @@ def race_pose(sc, arm, act, cfg) -> dict:
                 m = about(pos(m), -0.35 * vuelve) @ m
             elif n == "Head":
                 m = about(pos(m), -0.65 * vuelve) @ m
+            elif brc and n in ("LeftArm", "RightArm"):
+                m, brazo[n[:-3]] = bracea(n[:-3], f - frames[0], pos(m))
+            elif brc and n in ("LeftForeArm", "RightForeArm"):
+                m = brazo[n[:-7]]
+            elif brc and n in ("LeftHand", "RightHand"):
+                m = new[p] @ rest[p].inverted() @ rest[n]       # la muñeca, derecha
             elif n in ("LeftArm", "RightArm"):
                 s = n[:-3]
                 m = about(pos(m), -cfg["cuelga"] * total - (cfg["vaiven"] - 1.0) * (swing(f, s) - medio[s])) @ m
@@ -468,7 +532,8 @@ def race_pose(sc, arm, act, cfg) -> dict:
         arm.animation_data.action_slot = was[1]
     sc.frame_set(was[2])
     return {"rodilla_antes": round(antes, 1), "rodilla_ahora": round(ahora, 1), "inclinacion": round(total, 1),
-            "pies_antes_cm": round(sep[0] * 100.0, 1), "pies_ahora_cm": round(sep[1] * 100.0, 1)}
+            "pies_antes_cm": round(sep[0] * 100.0, 1), "pies_ahora_cm": round(sep[1] * 100.0, 1),
+            "braceo": bool(brc), "compas": round(math.degrees(compas))}
 
 
 def in_place(arm, act, fps: float, flat: bool = False):

@@ -47,7 +47,11 @@ const VEL_ANIM := 4.9                    ## m/s a los que la animación de corre
 ## Medidas en cm del esqueleto.
 const ROLLERS := "res://assets/carrera/comun/rollers.glb"
 const PATINA := "patina"
-const PATINA_RITMO := 0.62               ## a cuánto va la animación de patinar respecto de la velocidad (la de correr, 1)
+## El compás de patinar (22/12/2026; Ezequiel: "Mueve los brazos muy rápido como si estuviera corriendo"). Iba a un
+## empujón cada 0,37 a 0,44 s (136 a 162 por minuto: la cadencia de correr). Una patinadora de velocidad da uno cada
+## 0,5 a 0,7 s, con zancadas largas: ahora va de 0,68 s (Fácil, 9 m/s) a 0,54 s (lo más rápido).
+const PATINA_RITMO := 0.40               ## a cuánto va la animación de patinar respecto de la velocidad (la de correr, 1)
+const PATINA_ENTRE := Vector2(0.72, 0.92) ## lo más lento y lo más rápido que va esa animación (1 = un ciclo por segundo)
 const ROLLERS_PLANTA := 8.6              ## del piso a la planta del pie con el patín entero puesto
 const ROLLERS_ESCALA := 1.0              ## el patín, respecto de como viene (25 cm de largo)
 const ROLLERS_ADELANTE := 1.2            ## cuánto más adelante que el medio del pie va el medio del patín
@@ -793,7 +797,7 @@ func avanzar(delta: float, paso: float, ritmo: float) -> void:
 		_deslizarse(delta)
 	else:
 		_ritmo = lerpf(_ritmo, ritmo, 1.0 - exp(-delta * 8.0))
-		anim.speed_scale = clampf(_ritmo * PATINA_RITMO, 0.85, 1.35) if anim.current_animation == PATINA else clampf(_ritmo, 0.35, 1.6)
+		anim.speed_scale = clampf(_ritmo * PATINA_RITMO, PATINA_ENTRE.x, PATINA_ENTRE.y) if anim.current_animation == PATINA else clampf(_ritmo, 0.35, 1.6)
 	_sombra.scale = Vector3.ONE * _apoyo * (1.0 - 0.35 * pies / SALTO_PIES)
 	if deslizando:  # (acostada: la sombra redonda se alarga)
 		_sombra.scale = Vector3(1.0, 1.0, 1.7 if agachada else 1.3) * _apoyo

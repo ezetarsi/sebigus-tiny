@@ -2515,6 +2515,46 @@ func _autoplay(mode: int) -> void:
 		_clear_all(true)
 		_select_tool(0)
 		return
+	if mode == 14:  # la guía pintada de a poco, como con el dedo (--tiny=<conjunto>; para grabar video): el cursor
+		# recorre cada zona con pasadas que siguen su forma, y el pelo se tiñe por mechones, de la raíz a las puntas,
+		# con dos colores y desparejo (el piloto 9 lo teñía fila por fila desde arriba: una banda de borde recto)
+		await get_tree().create_timer(1.6).timeout
+		for vuelta in GUIA.size():
+			if paso < 0 or paso >= GUIA.size():
+				break
+			var este := paso
+			var t: Dictionary = TOOLS[GUIA[paso]]
+			_select_swatch(swatch_row.get_child(vuelta % 8))
+			await get_tree().create_timer(0.7).timeout
+			if t.id == "pelo":
+				_painting = true  # (no levanta el dedo entre mechón y mechón: la guía espera a que termine de teñir)
+				for m: Array in PILOTO_MECHONES:
+					if paso != este:
+						break
+					_select_swatch(swatch_row.get_child(int(m[3])))
+					var linea := _piloto_corona() if int(m[0]) < 0 else _piloto_mechon(int(m[0]), float(m[1]), float(m[2]))
+					await _piloto_trazo(linea, 430.0, false)
+					cursor.visible = false
+					await get_tree().create_timer(0.18).timeout
+				_drag_end(Vector2.ZERO)
+			else:
+				for ronda in 3:
+					if paso != este or _pasando:
+						break
+					for linea: PackedVector2Array in _piloto_pasadas(String(t.zona)):
+						if paso != este or _pasando:
+							break
+						await _piloto_trazo(linea, 105.0, true)
+						await get_tree().create_timer(0.12).timeout
+			print("guía pintada: ", t.id, " · avance ", int(avance_objetivo() * 100.0), " % · pintado ",
+				int(round(100.0 * painted_n[t.zona] / zone_total[t.zona])), " % de la zona")
+			var espera := 0.0
+			while paso == este and espera < 5.0:  # los brillitos, y pasa al objetivo que sigue
+				await get_tree().create_timer(0.1).timeout
+				espera += 0.1
+			await get_tree().create_timer(0.5).timeout
+		print("guía terminada: paso ", paso, " · en la mano ", TOOLS[tool].id, " · zoom ", _zoom)
+		return
 	if mode == 9:  # la guía sola (--tiny=<conjunto>): pinta cada objetivo cuando le toca, hasta terminarla
 		await get_tree().create_timer(1.6).timeout
 		if elegir.visible:  # (con --elegir) toques de verdad: la segunda Tiny del cartel y un producto bloqueado
@@ -2668,6 +2708,130 @@ func _zone_lines(zona: String, cada := 2) -> Array:
 				lines.append(line)
 				line = []
 	return lines
+
+
+## Los mechones que tiñe el piloto que graba (--autoplay=14), en orden: [lado (0 = izquierda de la imagen, 1 = derecha,
+## -1 = la coronilla), por dónde baja (0 = el borde de afuera del pelo, 1 = junto a la cara), hasta qué parte del largo,
+## qué color de la paleta]. Desparejo a propósito: unos llegan a las puntas y otros no, y queda rubio entre uno y otro.
+const PILOTO_MECHONES := [[0, 0.5, 1.0, 1], [1, 0.45, 1.0, 1], [-1, 0.0, 1.0, 1], [0, 0.9, 0.8, 0], [1, 0.12, 0.62, 0],
+	[1, 0.92, 0.7, 1]]
+
+
+## Un trazo del piloto que graba: recorre la línea (px de las texturas de pintura) a `vel` px por segundo, con el cursor
+## del producto encima, pintando como con el dedo. Con `suelta`, al final levanta el dedo.
+func _piloto_trazo(linea: PackedVector2Array, vel: float, suelta: bool) -> void:
+	if linea.size() < 2:
+		return
+	var t: Dictionary = TOOLS[tool]
+	_painting = true
+	_last = Vector2.INF
+	for k in range(1, linea.size()):
+		var pasos := maxi(1, int(ceil(linea[k - 1].distance_to(linea[k]) / maxf(vel / 30.0, 1.0))))
+		for i in pasos:
+			var q := linea[k - 1].lerp(linea[k], float(i + 1) / pasos)
+			var en := _en_pantalla(q)
+			cursor.show_tool(t.id, _color_cursor())
+			cursor.place(en)
+			_stroke(q, en)
+			await get_tree().process_frame
+	_last = Vector2.INF
+	sparkles.emitting = false
+	if suelta:
+		_drag_end(Vector2.ZERO)
+
+
+## Las pasadas del piloto que graba por lo que falta pintar de una zona de la cara: por cada grupo de celdas (cada ojo,
+## cada mejilla), de izquierda a derecha, las mismas que muestra la demostración.
+func _piloto_pasadas(zona: String) -> Array:
+	var w := PAINT.x / CELL
+	var h := PAINT.y / CELL
+	var cells: PackedByteArray = zone_cells[zona]
+	var pt: PackedByteArray = painted[zona]
+	var falta := PackedByteArray()
+	falta.resize(w * h)
+	var caja := Rect2i()
+	for i in w * h:
+		if cells[i] == 1 and pt[i] == 0:
+			falta[i] = 1
+			var en := Rect2i(i % w, i / w, 1, 1)
+			caja = en if caja.size.x == 0 else caja.merge(en)
+	if caja.size.x == 0:
+		return []
+	var grupos := _demo_grupos(falta, w, caja)
+	var grande := (grupos[0] as Array).size()
+	grupos = grupos.filter(func(g: Array) -> bool: return g.size() >= maxi(1, int(grande * 0.12)))
+	grupos.sort_custom(func(a: Array, b: Array) -> bool: return _demo_medio_x(a) < _demo_medio_x(b))
+	var pasadas: Array = []
+	for g: Array in grupos:
+		pasadas.append_array(_demo_pasadas(g, 2))
+	return pasadas
+
+
+## Un mechón para teñir: la línea que baja por el pelo de un lado de la cara siguiendo su forma (en cada fila, entre el
+## borde de afuera del pelo y el de adentro, según `donde`), desde arriba hasta `hasta` de su largo. Px de pintura.
+func _piloto_mechon(lado: int, donde: float, hasta: float) -> PackedVector2Array:
+	var w := PAINT.x / CELL
+	var h := PAINT.y / CELL
+	var cells: PackedByteArray = zone_cells["tiza"]
+	var eje := clampi(int(float(data.vistas.frente.eje) / 2.0 / CELL), 1, w - 1)
+	var xa := 0 if lado == 0 else eje
+	var xb := eje if lado == 0 else w
+	var xs: Array[float] = []
+	var ys: Array[int] = []
+	var antes := -1.0
+	for y in h:
+		var mejor := Vector2i(-1, -1)  # el tramo de pelo de esta fila que sigue al de arriba (el más ancho, al empezar)
+		var mejor_v := INF
+		var desde := -1
+		for cx in range(xa, xb + 1):
+			var hay := cx < xb and cells[y * w + cx] == 1
+			if hay and desde < 0:
+				desde = cx
+			elif not hay and desde >= 0:
+				var v := -float(cx - desde) if antes < 0.0 else maxf(maxf(float(desde) - antes, antes - float(cx - 1)), 0.0)
+				if v < mejor_v:
+					mejor_v = v
+					mejor = Vector2i(desde, cx - 1)
+				desde = -1
+		if mejor.x < 0 or (antes >= 0.0 and mejor_v > 6.0):
+			if antes >= 0.0:
+				break  # (se terminó el mechón)
+			continue
+		if antes < 0.0 and mejor.y - mejor.x < 5:
+			continue  # (arriba de todo, una puntita: todavía no)
+		var afuera := float(mejor.x if lado == 0 else mejor.y)
+		var adentro := float(mejor.y if lado == 0 else mejor.x)
+		var xm := lerpf(afuera, adentro, donde)
+		if antes >= 0.0:
+			xm = clampf(xm, antes - 1.6, antes + 1.6)
+		antes = xm
+		xs.append(xm)
+		ys.append(y)
+	var linea := PackedVector2Array()
+	var n := int(xs.size() * clampf(hasta, 0.1, 1.0))
+	for i in range(0, n, 3):
+		var suma := 0.0  # (emparejada con las filas de al lado: una línea, no un serrucho)
+		var peso := 0.0
+		for v in range(maxi(0, i - 4), mini(xs.size(), i + 5)):
+			suma += xs[v]
+			peso += 1.0
+		linea.append(Vector2(suma / peso + 0.5, float(ys[i]) + 0.5) * CELL)
+	return linea
+
+
+## La coronilla, para el piloto que graba: un arco por arriba de la cabeza, de un lado al otro de la raya.
+func _piloto_corona() -> PackedVector2Array:
+	var w := PAINT.x / CELL
+	var h := PAINT.y / CELL
+	var cells: PackedByteArray = zone_cells["tiza"]
+	var eje := clampi(int(float(data.vistas.frente.eje) / 2.0 / CELL), 1, w - 1)
+	var linea := PackedVector2Array()
+	for x in range(maxi(0, eje - 20), mini(w, eje + 21), 4):
+		for y in h:
+			if cells[y * w + x] == 1:
+				linea.append(Vector2(float(x) + 0.5, float(y) + 5.5) * CELL)
+				break
+	return linea
 
 
 ## Toca de verdad (eventos de pantalla, como un dedo): una pasada por los labios pinta una parte,
