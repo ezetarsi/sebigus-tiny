@@ -1997,11 +1997,14 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         antes de desinstalar.**
       - **Ojo para después: con la versión de Play instalada, las versiones de prueba ya no entran en su celular**
         (`adb install` falla: la misma app con otra firma), y la de release no lee `prueba.txt`, no deja usar
-        `run-as` y no escribe `[tiempos]`: ahí no se puede medir nada ni sacar capturas del juego. Propuesta mía,
-        sin contestar: que la versión de prueba pase a otro nombre de paquete (`ar.com.sebigus.tiny.prueba`, con
-        otro nombre a la vista), así las dos conviven en su celular y sus récords se devuelven a la de prueba. El
-        preset "Play" seguiría con `ar.com.sebigus.tiny` (una línea más en `CAMBIOS` de `play_preset.py`), y las
-        ayudas del scratchpad que nombran el paquete habría que pasarlas al nuevo.
+        `run-as` y no escribe `[tiempos]`: ahí no se puede medir nada ni sacar capturas del juego. Le propuse que la
+        versión de prueba pasara a otro nombre de paquete, para que las dos convivieran en su celular, y contestó:
+        **"No hace falta"** (23/12/2026). La versión de prueba sigue siendo `ar.com.sebigus.tiny`; no volver a
+        proponérselo. Entonces, mientras tenga la de Play: en su celular se prueba lo que él baja de Play (cada
+        subida, con un código de versión mayor, firmada por él) y se mira con él, sin medir; para medir con una
+        versión de prueba haría falta que desinstale la de Play (pierde los datos de esa instalación) y solo si él
+        lo pide. Antes de cualquier `adb install`, mirar qué versión tiene (`adb shell dumpsys package
+        ar.com.sebigus.tiny | grep -E "versionName|flags="`: sin `DEBUGGABLE` es la de Play) y no intentar pisarla.
       - **Leído en la ayuda de Play Console** (22 y 23/12/2026; answer/9845334, 9842756 y 14151465): "You can start
         an internal test before completing app setup"; hasta 100 testers por app; cada tester necesita una cuenta
         de Google y entra por un enlace; en una app nueva Google genera la clave de firma de la app y el paquete se
