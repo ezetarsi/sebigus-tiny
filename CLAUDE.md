@@ -376,7 +376,7 @@ Para sumar un archivo nuevo de Diseño: agregarlo a la lista en `build_assets.py
 | `assets/` | Generado por `tools/build_assets.py` (no editar a mano) |
 | `docs/` | Capturas de cada versión (ignorado por Godot) |
 | `README.md`, `docs/readme/` y `tools/readme_imagenes.py` | El README del repositorio (15/12/2026, pedido de Ezequiel: "Hacé un buen readme descriptivo con imágenes y subilo al repo"; **el repo es público** y así queda, por decisión suya del 16/12/2026, avisado de que este archivo de notas también se ve: "Dejalo público"; no volver a proponerle pasarlo a privado. Nada de datos personales, rutas internas ni claves en el README ni en archivos nuevos). Sus imágenes están en `docs/readme/`: 21 capturas del juego en 20:9 (JPG), la portada (cinco pantallas sobre un degradé), la hoja de la interfaz (armada con las piezas de `assets/ui/`) y un GIF de la Carrera en Dulces (270 px, sin tramado: 2,4 MB). Las arma `python tools/readme_imagenes.py <carpeta de capturas>`; qué captura es cada una y con qué opciones se sacó está en el encabezado del script. Además usa dos láminas de `docs/` (`tiny3d_meshy4_ropa.jpg`, `carrera_dulces_disenos.jpg`). Cuando cambie algo que se ve (una pantalla, un lugar con modelos nuevos, la versión), rehacer la captura que corresponda y el texto |
-| `tools/play_preset.py`, `tools/firmar_play.ps1`, `tools/play_graficos.py` y `docs/play/` | Lo de publicar en Google Play (desde el 17/12/2026; ver Android, "Publicar en Google Play"). `play_preset.py` deja en `export_presets.cfg` el preset "Play": una copia del preset "Android" que exporta un AAB de release sin firmar (`CAMBIOS`: lo único en que difieren). `firmar_play.ps1` lo corre Ezequiel: crea su clave de subida la primera vez y firma el paquete (la contraseña la escribe él). `play_graficos.py` arma `docs/play/icono_512.png` (de `assets/brand/app_icon.png`) y `portada_1024x500.png` (el logo, el lema y la ilustración de Tiny del home sobre un degradé de la identidad). En `docs/play/` están además `ficha.md` (los textos de la ficha y qué contestar en cada declaración), `privacidad.md` (la política de privacidad, para publicar en una dirección web) y ocho capturas de 1080 x 1920 |
+| `tools/play_preset.py`, `tools/firmar_play.ps1`, `tools/play_control.py`, `tools/play_graficos.py` y `docs/play/` | Lo de publicar en Google Play (desde el 17/12/2026; ver Android, "Publicar en Google Play"). `play_control.py <paquete.aab>` (desde el 23/12/2026) controla un paquete exportado sin bundletool: firma, tamaño de cada parte y lo que baja cada celular, alineación de las bibliotecas, texturas comprimidas para la placa y, leyendo el manifiesto (que en un AAB va en protobuf), versión, permisos y componentes. `play_preset.py` deja en `export_presets.cfg` el preset "Play": una copia del preset "Android" que exporta un AAB de release sin firmar (`CAMBIOS`: lo único en que difieren). `firmar_play.ps1` lo corre Ezequiel: crea su clave de subida la primera vez y firma el paquete (la contraseña la escribe él). `play_graficos.py` arma `docs/play/icono_512.png` (de `assets/brand/app_icon.png`) y `portada_1024x500.png` (el logo, el lema y la ilustración de Tiny del home sobre un degradé de la identidad). En `docs/play/` están además `ficha.md` (los textos de la ficha y qué contestar en cada declaración), `privacidad.md` (la política de privacidad, para publicar en una dirección web) y ocho capturas de 1080 x 1920 |
 
 ## Comandos
 
@@ -403,6 +403,7 @@ tools\run_limited.ps1 python tools\tiny_android\build.py                # el plu
 tools\run_limited.ps1 python tools\ui_kit.py [--hoja hoja.jpg]            # las piezas de la interfaz (assets/ui/); con --hoja, además una hoja para mirarlas; después, importar
 python tools\play_preset.py                                             # el preset "Play" al día con el de prueba (antes de exportar para Play)
 python tools\play_graficos.py                                           # el ícono de 512 y el gráfico de portada de la ficha de Play (docs/play/)
+python tools\play_control.py build\Tiny-<versión>-sin-firmar.aab        # los controles de un paquete de Play recién exportado
 # cada conjunto para el Maquillaje (Blender): ROPA_MAQ=1 ROPA_ACCIONES=quieta ROPA_LOOK=<id> + tools\tiny3d\ropa_conjunto.py
 #   (un conjunto con mangas modelado en pose T o A: "plancha": True en OUTFITS, que acomoda la tela de la axila y rellena
 #   los surcos de las mangas: ver la build 0.28.5; con ROPA_MAQ_PRUEBA=1, solo la prenda, a maq_<id>_prueba.glb)
@@ -525,8 +526,10 @@ C:\Android\Sdk\platform-tools\adb.exe install -r build\tiny-debug.apk   # con el
   La clave vive fuera del proyecto y él guarda una copia (sin la clave y la contraseña no se pueden subir versiones
   nuevas; con la firma de apps de Play se puede pedir que la cambien, pero es un trámite). Se firma con SHA-256
   (`-sigalg SHA256withRSA -digestalg SHA-256`: Java 21 usaría SHA-384 por su cuenta).
-  Controles después de exportar (los números, en la build 0.26.3): que no traiga `META-INF` (sin firmar), que el
-  manifiesto no diga `debuggable` ni `uses-permission` ni `PlayGamesInitProvider`, que las `.so` de arm64 estén
+  Controles después de exportar (los hace todos `python tools\play_control.py <paquete>`, desde el 23/12/2026; los
+  números de la primera vez, en la build 0.26.3): que no traiga `META-INF` (sin firmar), que el
+  manifiesto no diga `debuggable` ni `PlayGamesInitProvider` ni el permiso del identificador de publicidad, que
+  los permisos sean los esperados (ninguno hasta la 0.26.3; desde la 0.29.1, los de los anuncios y el aviso), que las `.so` de arm64 estén
   alineadas a 0x4000 (16 KB: Play lo exige a lo que apunta a Android 15 o más) y cuánto baja cada celular (todo
   menos las bibliotecas de la otra arquitectura). Godot arma el AAB con los recursos en un paquete aparte que se
   instala junto con la app (`assetPackInstallTime`) y el módulo base con el código. Límites leídos ese día
@@ -1963,6 +1966,43 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
       decorado modelados (en Blender, gratis, o con Meshy: con costo y su OK), Tiny con la cara nueva (el modelo
       con esqueleto sigue con los ojos de antes), ropa (los conjuntos con falda ya tienen su física), el salto
       espejado, frases de voz propias, récord de moneditas guardado, más variedad de tramos.
+- [ ] **Paquete de Play 0.29.1 (23/12/2026, `build/Tiny-0.29.1-sin-firmar.aab`, 233,0 MB, código 75): el paquete de
+      release para la prueba interna.** Ezequiel preguntó "Que falta para publicar en Playstore?" y, a mi pregunta de
+      si preparaba el paquete para la prueba interna: "Sí, preparalo". Es la 0.29.1 tal cual (ningún cambio en el
+      juego), exportada con el preset "Play" y sin firmar: lo firma él con `tools\firmar_play.ps1`, que toma el
+      último `Tiny-*-sin-firmar.aab` de `build\`. Los pasos para él quedaron en `docs/play/ficha.md`, "Prueba interna".
+      - **Controlado** (`tools/play_control.py`, nuevo): sin firma; versión 0.29.1, código 75; apunta a Android 16
+        (API 36) y pide como mínimo Android 10 (API 29); no depurable; permisos: internet, estado de la red,
+        `WAKE_LOCK` y `FOREGROUND_SERVICE` (los cuatro de la biblioteca de anuncios), `POST_NOTIFICATIONS` y
+        `RECEIVE_BOOT_COMPLETED` (el aviso) y uno interno de AndroidX; sin el permiso del identificador de
+        publicidad; sin `PlayGamesInitProvider`; los tres plugins registrados y el receptor del aviso sin exportar;
+        las bibliotecas de arm64 alineadas a 16 KB; ninguna textura comprimida para la placa. Exportar tardó 2
+        minutos; CPU: 57 %.
+      - **Tamaño:** recursos 176,0 MB (140,4 en la 0.26.3: los modelos del Parque y del Mar, el álbum, los videos
+        del inicio, los rollers) y Java 5,7 MB (2,1: la biblioteca de anuncios). **Lo que baja cada celular: unos
+        207 MB (arm64) y 208 (armv7), con los tamaños comprimidos del paquete; eran 167. Pasa los 200 MB desde los
+        que Play avisa antes de bajar con datos móviles.** El número de verdad lo da Play Console al subirlo (hace
+        su propia cuenta).
+      - **Lo que trae esa versión:** el id de la app de anuncios es el de muestra de Google y los anuncios, los de
+        prueba (para la prueba interna está bien; **con eso no se publica**); no hay tienda (la corona y los
+        candados no aparecen); el aviso diario, que nunca corrió en un celular.
+      - **No se instala encima de la versión de prueba:** la de Play va con otra firma, así que en su celular hay
+        que desinstalar antes la de prueba, y eso borra sus récords, su conjunto elegido y sus figuritas. Antes se
+        le puede sacar una copia con adb (mientras esté la de prueba), pero solo se puede devolver a otra versión
+        de prueba: la de release no deja entrar con `run-as`. Avisado.
+      - **Leído en la ayuda de Play Console** (22 y 23/12/2026; answer/9845334, 9842756 y 14151465): "You can start
+        an internal test before completing app setup"; hasta 100 testers por app; cada tester necesita una cuenta
+        de Google y entra por un enlace; en una app nueva Google genera la clave de firma de la app y el paquete se
+        sube firmado con la clave de subida. La prueba cerrada con 12 testers durante 14 días seguidos vale para
+        las cuentas personales creadas después del 13/11/2023; de las de organización la página no habla.
+      - **Lo que falta para producción** (contestado ese día). De él: saber si la cuenta es personal o de
+        organización, la cuenta de AdMob (id de la app e id del anuncio), el correo de contacto, y cargar la ficha
+        y las declaraciones. De mi lado: la política de privacidad nueva (la publicada dice que no se conecta a
+        internet y que no tiene publicidad ni permisos: desde la 0.27.4 no es cierto), los textos de la ficha, las
+        capturas (el inicio cambió), la seguridad de los datos según la guía de AdMob, y probar lo nuevo en el
+        celular. La compra y las tablas no hacen falta para la primera versión. Recomendación mía, sin contestar:
+        la primera versión pública, con anuncios y sin compra.
+      **Sin probar: la versión de release sigue sin correr en ningún celular** (no estaba enchufado).
 - [ ] **Build 0.29.1 (22/12/2026, `build/tiny-debug.apk` = `build/tiny-debug-0.29.1.apk`, 255,0 MB, código 75; sin
       instalar: el celular seguía desenchufado): la 0.29.0 con el aviso de cada día.** De su pedido de recompensas:
       "Notificaciones para que el usuario entre todos los días a cumplir el objetivo".

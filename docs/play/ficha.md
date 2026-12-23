@@ -3,6 +3,35 @@
 Material para completar la ficha de la app en Play Console. Los límites y formatos son los de la ayuda de Play
 Console leída el 17/12/2026 ("Add preview assets to showcase your app" y "Create and set up your app").
 
+**Ojo:** los textos y las declaraciones de más abajo describen la versión 0.26.3 (sin anuncios, sin permisos). El
+paquete que hay hoy es el de la 0.29.1, que ya trae la biblioteca de anuncios y el aviso de cada día: antes de pasar
+a una prueba cerrada o a producción hay que aplicar lo de las tres secciones "Lo que cambia". Para la prueba interna
+no hace falta cargar nada de eso.
+
+## Prueba interna (paquete 0.29.1, 23/12/2026)
+
+Play deja empezar una prueba interna antes de terminar la ficha y las declaraciones, con hasta 100 testers (ayuda de
+Play Console, "Set up an open, closed, or internal test", leída el 22/12/2026). El paquete está en
+`build\Tiny-0.29.1-sin-firmar.aab` (versión 0.29.1, código 75; se controla con `python tools\play_control.py`).
+
+1. **Firmar** (lo hace quien tiene la clave de subida): `powershell -ExecutionPolicy Bypass -File tools\firmar_play.ps1`.
+   La primera vez crea la clave y pide elegir su contraseña; queda `build\Tiny-0.29.1.aab`.
+2. **Subir:** en Play Console, la página de la prueba interna ("Test and release > Testing > Internal testing" en la
+   ayuda en inglés), crear una versión y subir `build\Tiny-0.29.1.aab`. En una app nueva, Google genera la clave de
+   firma de la app; el paquete que se sube va firmado con la clave de subida.
+3. **Testers:** en la pestaña de testers de esa página, crear una lista de correos con las cuentas de Google de
+   quienes van a probar, guardarla y copiar el enlace para compartir.
+4. **Instalar:** abrir ese enlace en el celular, con una cuenta de la lista, y bajar el juego desde Play.
+
+Qué trae esa versión:
+
+- Los anuncios son los de prueba de Google (todavía no hay cuenta de AdMob). Para probar está bien; así no se publica.
+- No hay tienda: la corona y los candados de lo premium no aparecen.
+- **No se instala encima de una versión de prueba** instalada por cable: tiene otra firma, y Android pide
+  desinstalar antes la que está, con lo que se borran los récords, la ropa elegida y las figuritas de ese celular.
+- Baja unos 207 MB (cuenta hecha con los tamaños del paquete; el número de verdad lo muestra Play Console al subirlo).
+  Desde los 200 MB Play avisa antes de bajar con datos móviles.
+
 ## Datos de la app
 
 | Campo | Valor |
