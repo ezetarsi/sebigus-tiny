@@ -1990,6 +1990,18 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         que desinstalar antes la de prueba, y eso borra sus récords, su conjunto elegido y sus figuritas. Antes se
         le puede sacar una copia con adb (mientras esté la de prueba), pero solo se puede devolver a otra versión
         de prueba: la de release no deja entrar con `run-as`. Avisado.
+      - **La va a probar en su celular** (Ezequiel, 23/12/2026, a mi pregunta de si en el suyo, aunque se borren
+        sus récords, o en otro: "En el mío"). Antes de que desinstale la de prueba hay que copiarle sus archivos
+        (`files/*.cfg`) a `build/respaldo-celular/<fecha>/` (fuera del repo, y no en el scratchpad, que se puede
+        vaciar). Ese día ni adb ni Windows veían el celular: **la copia está pendiente; se le avisó que lo enchufe
+        antes de desinstalar.**
+      - **Ojo para después: con la versión de Play instalada, las versiones de prueba ya no entran en su celular**
+        (`adb install` falla: la misma app con otra firma), y la de release no lee `prueba.txt`, no deja usar
+        `run-as` y no escribe `[tiempos]`: ahí no se puede medir nada ni sacar capturas del juego. Propuesta mía,
+        sin contestar: que la versión de prueba pase a otro nombre de paquete (`ar.com.sebigus.tiny.prueba`, con
+        otro nombre a la vista), así las dos conviven en su celular y sus récords se devuelven a la de prueba. El
+        preset "Play" seguiría con `ar.com.sebigus.tiny` (una línea más en `CAMBIOS` de `play_preset.py`), y las
+        ayudas del scratchpad que nombran el paquete habría que pasarlas al nuevo.
       - **Leído en la ayuda de Play Console** (22 y 23/12/2026; answer/9845334, 9842756 y 14151465): "You can start
         an internal test before completing app setup"; hasta 100 testers por app; cada tester necesita una cuenta
         de Google y entra por un enlace; en una app nueva Google genera la clave de firma de la app y el paquete se
