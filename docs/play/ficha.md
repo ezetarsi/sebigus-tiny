@@ -3,10 +3,9 @@
 Material para completar la ficha de la app en Play Console. Los límites y formatos son los de la ayuda de Play
 Console leída el 17/12/2026 ("Add preview assets to showcase your app" y "Create and set up your app").
 
-**Ojo:** los textos y las declaraciones de más abajo describen la versión 0.26.3 (sin anuncios, sin permisos). El
-paquete que hay hoy es el de la 0.29.1, que ya trae la biblioteca de anuncios y el aviso de cada día: antes de pasar
-a una prueba cerrada o a producción hay que aplicar lo de las tres secciones "Lo que cambia". Para la prueba interna
-no hace falta cargar nada de eso.
+**Actualizado el 28/12/2026 para la 0.29.1** (con la biblioteca de anuncios y el aviso de cada día), por decisión de
+Ezequiel de monetizar el juego con anuncios. Las tablas de "Lo que cambia" del final quedan como registro: lo de los
+anuncios y lo del aviso ya está aplicado acá; las tablas de posiciones y la compra, todavía no.
 
 ## Prueba interna (paquete 0.29.1, 23/12/2026)
 
@@ -41,18 +40,14 @@ Qué trae esa versión:
 | App o juego | Juego |
 | Gratuita o pagada | Gratuita |
 | Categoría sugerida | Casual |
-| Publicidad | No |
+| Publicidad | Sí (anuncios que se eligen mirar) |
 | Compras dentro de la app | No |
 
 ## Textos
 
-**Nombre de la app** (hasta 30 caracteres)
+**Nombre de la app** (hasta 30 caracteres; es el que ya está cargado en Play Console)
 
-    Tiny
-
-Alternativa, si se quiere que aparezca mejor en las búsquedas (25 caracteres):
-
-    Tiny: Un mundo para jugar
+    Tiny: Juguemos juntas
 
 **Descripción breve** (hasta 80 caracteres; sin emojis, símbolos ni llamados a jugar)
 
@@ -74,10 +69,15 @@ Alternativa, si se quiere que aparezca mejor en las búsquedas (25 caracteres):
     ROMPECABEZAS
     Once ilustraciones de Tiny para armar, de 4 a 24 piezas. Las piezas se cortan distinto en cada partida.
 
+    ÁLBUM DE FIGURITAS
+    Con los sobres que se ganan jugando se completa un álbum de 135 figuritas, siempre sin repetidas.
+
     PENSADO PARA CHICOS
     - Botones grandes y casi sin texto.
-    - Sin publicidad y sin compras.
-    - No pide datos personales ni permisos, y funciona sin conexión a internet.
+    - Anuncios opcionales: se miran solo si se elige, para seguir una carrera. No hay carteles ni anuncios que aparezcan solos.
+    - No pide datos personales ni crear una cuenta.
+    - Se puede jugar sin conexión a internet.
+    - Un aviso diario opcional, apagado de entrada, que prende una persona grande desde los ajustes.
     - La música y los sonidos se pueden bajar o apagar.
     - Los mejores tiempos y puntajes de cada juego quedan guardados en el dispositivo.
 
@@ -106,12 +106,12 @@ Console: si alguna no coincide con esta lista, se revisa en el momento.
 | Declaración | Respuesta |
 |---|---|
 | Política de privacidad | https://github.com/ezetarsi/sebigus-tiny/blob/main/docs/play/privacidad.md |
-| Anuncios | No contiene anuncios |
+| Anuncios | Sí contiene anuncios |
 | Detalles de acceso (antes "Acceso a la app") | "¿Alguna parte de tu app está restringida?": No (no hay cuentas, pagos ni códigos) |
 | Clasificación de contenido | Juego; sin violencia, sexo, lenguaje fuerte, drogas, apuestas ni compras; los jugadores no se comunican entre sí ni comparten ubicación |
 | Público objetivo | Chicos y grandes (decisión de Ezequiel del 30/11/2026): las franjas de edad las marca él |
-| Seguridad de los datos | No recopila ni comparte datos de los usuarios |
-| ID de publicidad | No lo usa |
+| Seguridad de los datos | Recopila y comparte, por la biblioteca de anuncios (guía de AdMob para esta declaración, leída el 28/12/2026): ubicación aproximada, interacciones en la app, registros de fallas, diagnóstico, y dispositivo u otros IDs. Para todos: no efímero, necesario, y con los fines estadísticas, publicidad y prevención de fraudes. Encriptados en tránsito; sin cuentas |
+| ID de publicidad | No lo usa (el permiso se saca del manifiesto) |
 | App de noticias, de salud, financiera o del gobierno | No |
 
 La política de privacidad se publica desde este mismo repositorio (decisión de Ezequiel del 17/12/2026): esa

@@ -2010,6 +2010,11 @@ Carrera, lugares: `--lugar=<parque|playa|dulces|bosque|mar|nieve|pop>` (cualquie
         de Google y entra por un enlace; en una app nueva Google genera la clave de firma de la app y el paquete se
         sube firmado con la clave de subida. La prueba cerrada con 12 testers durante 14 días seguidos vale para
         las cuentas personales creadas después del 13/11/2023; de las de organización la página no habla.
+      - **28/12/2026: Ezequiel confirma que se monetiza con anuncios.** Hecho ese día: la política de privacidad y los
+        textos de `docs/play/ficha.md` ya describen la 0.29.1 (anuncios, álbum, aviso), y en Play Console quedaron
+        guardadas las declaraciones de anuncios (sí), ID de publicidad (no), salud (ninguna) y seguridad de los datos
+        (según la guía de AdMob). Falta: rehacer Público objetivo (tiene una certificación legal que marca él), el
+        correo de contacto y la cuenta de AdMob.
       - **Lo que falta para producción** (contestado ese día). De él: saber si la cuenta es personal o de
         organización, la cuenta de AdMob (id de la app e id del anuncio), el correo de contacto, y cargar la ficha
         y las declaraciones. De mi lado: la política de privacidad nueva (la publicada dice que no se conecta a
